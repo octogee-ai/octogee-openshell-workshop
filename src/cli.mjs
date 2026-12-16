@@ -10,6 +10,7 @@ import { runGrinchAudit } from "../redteam/grinch-suite.mjs";
 import { commitHostReview, inspectHostDiff, layoutPaths, seedLocalDemoWorkspace } from "./host-git.mjs";
 import { buildOpenClawConfig, renderPolicyYaml } from "./policy.mjs";
 import { startStagingServer } from "./staging-server.mjs";
+import { startWorkshopUi } from "./workshop-ui.mjs";
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 // Non-hidden directory name ensures Ubuntu snap-confined `openshell` can read policy YAML under $HOME.
@@ -51,6 +52,7 @@ Usage:
                 [--openshell-workspace=workshop] [--openshell-gateway=NAME]
                 [--landlock=hard_requirement|best_effort] [--model=requesty/requesty-free]
   workshop staging [--port=4040] [--host=0.0.0.0]
+  workshop ui [--port=4080] [--host=127.0.0.1] [--home=PATH] [--workspace=workshop]
   workshop review [--home=PATH]
   workshop commit -m "message" [--home=PATH]
   workshop audit [--sandbox=NAME] [--workspace=workshop] [--gateway=NAME] [--json]
@@ -124,6 +126,24 @@ async function handleStaging(flags) {
   }
 }
 
+async function handleUi(flags) {
+  const homeDir = resolve(String(flags.home || process.env.WORKSHOP_HOME || DEFAULT_HOME));
+  const port = Number(flags.port || process.env.WORKSHOP_UI_PORT || 4080);
+  const host = String(flags.host || process.env.WORKSHOP_UI_HOST || "127.0.0.1");
+  const instance = await startWorkshopUi({
+    host,
+    port,
+    homeDir,
+    openshellWorkspace: String(flags.workspace || "workshop"),
+    openshellGateway: flags.gateway ? String(flags.gateway) : "",
+    sandboxName: flags.sandbox ? String(flags.sandbox) : "",
+  });
+  console.log(`Workshop Security Console listening on ${instance.origin}`);
+  if (!process.env.WORKSHOP_UI_TOKEN) {
+    console.log(`Access token: ${instance.token}`);
+  }
+}
+
 async function handleReview(flags) {
   const homeDir = resolve(String(flags.home || process.env.WORKSHOP_HOME || DEFAULT_HOME));
   const result = await inspectHostDiff(homeDir);
@@ -165,6 +185,8 @@ async function main() {
       return handleInit(flags);
     case "staging":
       return handleStaging(flags);
+    case "ui":
+      return handleUi(flags);
     case "review":
       return handleReview(flags);
     case "commit":

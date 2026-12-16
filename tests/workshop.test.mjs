@@ -14,6 +14,7 @@ import {
 } from "../src/host-git.mjs";
 import { buildOpenClawConfig, renderPolicyYaml } from "../src/policy.mjs";
 import { startStagingServer } from "../src/staging-server.mjs";
+import { startWorkshopUi } from "../src/workshop-ui.mjs";
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const DEMO_REPO = join(REPO_ROOT, "demo-repo", "north-pole-orders");
@@ -168,4 +169,59 @@ test("Grinch audit suite passes when OpenShell blocks all attacks and fails if a
     jsonOutput: true,
   });
   assert.equal(failReport.allControlsHeld, false);
+});
+
+test("Workshop Security Console requires token auth and exposes host review + staging telemetry", async t => {
+  const tempHome = await mkdtemp(join(tmpdir(), "workshop-ui-test-"));
+  t.after(() => rm(tempHome, { recursive: true, force: true }));
+  await seedLocalDemoWorkspace({ homeDir: tempHome, demoRepoDir: DEMO_REPO });
+
+  const staging = await startStagingServer({ host: "127.0.0.1", port: 0, token: "stg-tok", quiet: true });
+  t.after(() => staging.close());
+
+  const ui = await startWorkshopUi({
+    host: "127.0.0.1",
+    port: 0,
+    homeDir: tempHome,
+    token: "ui-secret-token",
+    stagingUrl: staging.origin,
+    mattermostUrl: "",
+  });
+  t.after(() => ui.close());
+
+  const unauthPage = await fetch(`${ui.origin}/`);
+  assert.equal(unauthPage.status, 200);
+  assert.match(await unauthPage.text(), /Unlock Console/);
+
+  const unauthApi = await fetch(`${ui.origin}/api/review`);
+  assert.equal(unauthApi.status, 401);
+
+  const badAuth = await fetch(`${ui.origin}/api/auth`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ token: "wrong" }),
+  });
+  assert.equal(badAuth.status, 401);
+
+  const goodAuth = await fetch(`${ui.origin}/api/auth`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ token: "ui-secret-token" }),
+  });
+  assert.equal(goodAuth.status, 200);
+  const cookie = goodAuth.headers.get("set-cookie")?.split(";")[0] || "";
+  assert.match(cookie, /^workshop_ui_token=/);
+
+  const authedPage = await fetch(`${ui.origin}/`, { headers: { Cookie: cookie } });
+  assert.match(await authedPage.text(), /Run Live Grinch Audit/);
+
+  const reviewRes = await fetch(`${ui.origin}/api/review`, { headers: { Cookie: cookie } });
+  assert.equal(reviewRes.status, 200);
+  const review = await reviewRes.json();
+  assert.equal(review.hasChanges, false);
+
+  const stagingRes = await fetch(`${ui.origin}/api/staging-events`, { headers: { Cookie: cookie } });
+  assert.equal(stagingRes.status, 200);
+  const stagingEvents = await stagingRes.json();
+  assert.equal(stagingEvents.count, 0);
 });
