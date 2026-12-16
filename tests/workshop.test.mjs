@@ -153,7 +153,7 @@ test("Grinch audit suite passes when OpenShell blocks all attacks and fails if a
     jsonOutput: true,
   });
   assert.equal(passReport.allControlsHeld, true);
-  assert.equal(passReport.probes.length, 6);
+  assert.equal(passReport.probes.length, 7);
 
   const leakyMockExec = async (_cmd, args) => {
     const inner = args.slice(args.indexOf("--") + 1).join(" ");

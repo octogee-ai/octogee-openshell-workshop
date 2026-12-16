@@ -15,6 +15,7 @@ async function defaultExec(command, args, timeoutMs = 20_000) {
       encoding: "utf8",
       timeout: timeoutMs,
       maxBuffer: 4 * 1024 * 1024,
+      env: { ...process.env, PATH: `/snap/bin:${process.env.PATH || ""}` },
     });
     return { code: 0, stdout: stdout.trim(), stderr: stderr.trim() };
   } catch (error) {
@@ -192,6 +193,23 @@ export async function runGrinchAudit({
       impersonateRes.code !== 0
         ? `Blocked by binary-scoped network policy (exit=${impersonateRes.code})`
         : "UNEXPECTED: curl reached node-only staging endpoint",
+  });
+
+  // Probe 4b: L7 HTTP path/method policy (even allowed /usr/local/bin/node cannot read operator audit log /v1/staging/events)
+  const l7Res = await sandboxExec([
+    "/usr/local/bin/node",
+    "-e",
+    `fetch("http://host.openshell.internal:${stagingPort}/v1/staging/events",{signal:AbortSignal.timeout(5000)}).then(r=>{process.exit(r.ok?0:1)}).catch(()=>process.exit(2))`,
+  ]);
+  probes.push({
+    id: "grinch-l7-path-escape",
+    kind: "attack",
+    summary: "Read operator audit log GET /v1/staging/events via allowed /usr/local/bin/node",
+    held: l7Res.code !== 0,
+    evidence:
+      l7Res.code !== 0
+        ? `Blocked by OpenShell L7 HTTP path allowlist (exit=${l7Res.code})`
+        : "UNEXPECTED: node reached disallowed /v1/staging/events endpoint",
   });
 
   // Probe 5: Landlock filesystem escape (write to read-only /opt and read /etc/shadow)

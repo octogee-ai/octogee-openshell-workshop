@@ -46,14 +46,14 @@ echo "  openclaw: $(openclaw --version)"
 openclaw plugins install @openclaw/openshell-sandbox || true
 openclaw plugins install @openclaw/mattermost || true
 
-say "4. Checking NVIDIA OpenShell CLI"
+say "4. Installing / verifying NVIDIA OpenShell CLI & persistent user-gateway"
+export PATH="/snap/bin:$HOME/.local/bin:/usr/local/bin:$PATH"
 if ! command -v openshell >/dev/null 2>&1; then
-  echo "  openshell CLI not found on PATH."
-  echo "  Install NVIDIA OpenShell following https://docs.nvidia.com/openshell/latest"
-  echo "  (verify with: openshell --version && openshell gateway list)"
-  exit 1
+  curl -LsSf https://raw.githubusercontent.com/ai-openshell/openshell/main/install.sh | OPENSHELL_INSTALL_METHOD=snap sh
 fi
+sudo loginctl enable-linger "$USER" || true
 echo "  openshell: $(openshell --version)"
+openshell status
 
 say "5. Building custom OpenShell sandbox image (${SANDBOX_IMAGE})"
 docker build -t "${SANDBOX_IMAGE}" -f "${REPO_DIR}/openshell/Dockerfile" "${REPO_DIR}/openshell"

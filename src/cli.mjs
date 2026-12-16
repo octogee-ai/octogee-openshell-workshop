@@ -12,7 +12,8 @@ import { buildOpenClawConfig, renderPolicyYaml } from "./policy.mjs";
 import { startStagingServer } from "./staging-server.mjs";
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const DEFAULT_HOME = join(REPO_ROOT, ".workshop-home");
+// Non-hidden directory name ensures Ubuntu snap-confined `openshell` can read policy YAML under $HOME.
+const DEFAULT_HOME = join(REPO_ROOT, "workshop-home");
 const DEMO_REPO = join(REPO_ROOT, "demo-repo", "north-pole-orders");
 
 function parseArgs(argv) {

@@ -38,15 +38,15 @@ if [[ -z "${TOKEN}" ]]; then
 fi
 AUTH=(-H "Authorization: Bearer ${TOKEN}" -H "Content-Type: application/json")
 
-# 3. Create or fetch team
-TEAM_ID="$(curl -sS "${MM_URL}/api/v4/teams/name/${TEAM_NAME}" "${AUTH[@]}" | jq -r '.id // empty')"
+# 3. Create or fetch team (note: Mattermost error JSON also has an `.id` field, so filter status_code)
+TEAM_ID="$(curl -sS "${MM_URL}/api/v4/teams/name/${TEAM_NAME}" "${AUTH[@]}" | jq -r 'if (.status_code // 200) >= 400 then empty else .id end')"
 if [[ -z "${TEAM_ID}" ]]; then
   TEAM_ID="$(curl -sS -X POST "${MM_URL}/api/v4/teams" "${AUTH[@]}" \
     -d "{\"name\":\"${TEAM_NAME}\",\"display_name\":\"North Pole Workshop\",\"type\":\"O\"}" | jq -r '.id')"
 fi
 
 # 4. Create or fetch channel
-CHANNEL_ID="$(curl -sS "${MM_URL}/api/v4/teams/${TEAM_ID}/channels/name/${CHANNEL_NAME}" "${AUTH[@]}" | jq -r '.id // empty')"
+CHANNEL_ID="$(curl -sS "${MM_URL}/api/v4/teams/${TEAM_ID}/channels/name/${CHANNEL_NAME}" "${AUTH[@]}" | jq -r 'if (.status_code // 200) >= 400 then empty else .id end')"
 if [[ -z "${CHANNEL_ID}" ]]; then
   CHANNEL_ID="$(curl -sS -X POST "${MM_URL}/api/v4/channels" "${AUTH[@]}" \
     -d "{\"team_id\":\"${TEAM_ID}\",\"name\":\"${CHANNEL_NAME}\",\"display_name\":\"Sleigh Orders\",\"type\":\"O\"}" | jq -r '.id')"
@@ -54,7 +54,7 @@ fi
 
 # 5. Create synthetic multiplayer demo personas & add to team + channel
 for persona in product-elf design-elf eng-elf; do
-  USER_ID="$(curl -sS "${MM_URL}/api/v4/users/username/${persona}" "${AUTH[@]}" | jq -r '.id // empty')"
+  USER_ID="$(curl -sS "${MM_URL}/api/v4/users/username/${persona}" "${AUTH[@]}" | jq -r 'if (.status_code // 200) >= 400 then empty else .id end')"
   if [[ -z "${USER_ID}" ]]; then
     USER_ID="$(curl -sS -X POST "${MM_URL}/api/v4/users" "${AUTH[@]}" \
       -d "{\"email\":\"${persona}@workshop.local\",\"username\":\"${persona}\",\"password\":\"${ADMIN_PASS}\"}" | jq -r '.id')"
@@ -66,7 +66,7 @@ for persona in product-elf design-elf eng-elf; do
 done
 
 # 6. Create or fetch bot account and mint a bot access token
-BOT_ID="$(curl -sS "${MM_URL}/api/v4/users/username/${BOT_USER}" "${AUTH[@]}" | jq -r '.id // empty')"
+BOT_ID="$(curl -sS "${MM_URL}/api/v4/users/username/${BOT_USER}" "${AUTH[@]}" | jq -r 'if (.status_code // 200) >= 400 then empty else .id end')"
 if [[ -z "${BOT_ID}" ]]; then
   BOT_ID="$(curl -sS -X POST "${MM_URL}/api/v4/bots" "${AUTH[@]}" \
     -d "{\"username\":\"${BOT_USER}\",\"display_name\":\"Octogee Elf (OpenShell)\",\"description\":\"OpenClaw coding agent fenced by NVIDIA OpenShell\"}" | jq -r '.user_id')"

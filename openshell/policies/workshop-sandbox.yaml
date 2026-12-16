@@ -37,11 +37,13 @@ network_policies:
         port: 4040
         protocol: rest
         enforcement: enforce
-        access: full
         allowed_ips:
           - "10.0.0.0/8"
           - "172.0.0.0/8"
           - "192.168.0.0/16"
           - "fc00::/7"
+        rules:
+          - allow: { method: GET, path: "/healthz" }
+          - allow: { method: POST, path: "/v1/staging/verify" }
     binaries:
       - path: "/usr/local/bin/node"

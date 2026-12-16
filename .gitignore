@@ -1,5 +1,6 @@
 node_modules/
 .workshop-home/
+workshop-home/
 .env
 .env.*
 !.env.example

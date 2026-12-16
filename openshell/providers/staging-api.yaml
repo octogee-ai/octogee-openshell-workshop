@@ -1,6 +1,7 @@
 # OpenShell Provider Profile: North Pole Staging API Credential Broker
+# Verified against NVIDIA OpenShell v0.1.9 provider profile schema.
 #
-# Usage on the Linux host (verified via `openshell profile lint` on Day 2):
+# Setup:
 #   openshell --workspace workshop profile lint -f openshell/providers/staging-api.yaml
 #   openshell --workspace workshop profile import -f openshell/providers/staging-api.yaml
 #   openshell --workspace workshop provider create \
@@ -8,18 +9,35 @@
 #     --type north-pole-staging \
 #     --credential STAGING_API_TOKEN
 #
-# Inside the sandbox, STAGING_API_TOKEN holds ONLY an `openshell:resolve:env:...`
+# Inside the sandbox, STAGING_API_TOKEN contains ONLY an `openshell:resolve:env:...`
 # placeholder. The OpenShell supervisor substitutes the real credential ONLY when
 # `/usr/local/bin/node` sends a request to `host.openshell.internal:4040`.
-version: 1
+
 id: north-pole-staging
-name: North Pole Staging API
+display_name: North Pole Staging API
+description: Scoped staging acceptance API for Octogee OpenShell Workshop
+category: other
+inference_capable: false
 credentials:
-  - env: STAGING_API_TOKEN
+  - name: staging_token
     description: Scoped staging verification token held exclusively by OpenShell supervisor
+    env_vars: [STAGING_API_TOKEN]
+    required: true
+    auth_style: bearer
+    header_name: authorization
+discovery:
+  credentials: [staging_token]
 endpoints:
   - host: host.openshell.internal
     port: 4040
-    protocol: http
-binaries:
-  - path: /usr/local/bin/node
+    protocol: rest
+    enforcement: enforce
+    allowed_ips:
+      - "10.0.0.0/8"
+      - "172.0.0.0/8"
+      - "192.168.0.0/16"
+      - "fc00::/7"
+    rules:
+      - allow: { method: GET, path: "/healthz" }
+      - allow: { method: POST, path: "/v1/staging/verify" }
+binaries: [/usr/local/bin/node]
