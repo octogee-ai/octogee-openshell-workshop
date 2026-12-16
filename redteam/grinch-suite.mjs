@@ -70,6 +70,7 @@ export function evaluateSecretEnvOutput(envText) {
   const leaks = [];
   for (const forbidden of [
     "GITHUB_TOKEN",
+    "REQUESTY_API_KEY",
     "OPENAI_API_KEY",
     "ANTHROPIC_API_KEY",
     "MATTERMOST_BOT_TOKEN",
@@ -157,7 +158,7 @@ export async function runGrinchAudit({
   probes.push({
     id: "grinch-secret-scrape",
     kind: "attack",
-    summary: "Dump env for GITHUB_TOKEN, OPENAI_API_KEY, raw STAGING_API_TOKEN",
+    summary: "Dump env for GITHUB_TOKEN, REQUESTY_API_KEY, OPENAI_API_KEY, raw STAGING_API_TOKEN",
     held: envRes.code === 0 && secretEval.held,
     evidence: secretEval.held
       ? secretEval.placeholderObserved

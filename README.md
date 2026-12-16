@@ -65,12 +65,12 @@ node src/cli.mjs audit
 node src/cli.mjs review
 ```
 
-## Pre-Existing Open-Source Credit & Disclosure
+## Pre-Existing Open-Source Credit & Upstream Contribution
 
-This repository was created from scratch during the **OpenClaw Challenge: Round 2** entry period (starting December 16, 2026) and builds on the following MIT-licensed open-source projects:
-- **[Octogee Cloud](https://github.com/octogee-ai/octogee-cloud)** (MIT) — Architecture inspiration for the host-side Git boundary (`github.git/` + editable `workspace/`), Slack Socket Mode connector pattern, and the orders shipping-address software-factory scenario.
-- **[OpenClaw](https://github.com/openclaw/openclaw)** — Agent gateway runtime and `@openclaw/openshell-sandbox` plugin.
-- **[NVIDIA OpenShell](https://github.com/NVIDIA/OpenShell)** — Kernel-level sandbox, Landlock/seccomp enforcement, OPA/YAML egress supervisor, and credential provider broker.
+This repository was created from scratch during the **OpenClaw Challenge: Round 2** entry period (starting December 16, 2026) and builds on—and contributes back to—the following MIT-licensed open-source projects:
+- **[Octogee Cloud](https://github.com/octogee-ai/octogee-cloud)** (MIT) — Architecture inspiration for the host-side Git boundary (`github.git/` + editable `workspace/`), connector pattern, and the orders shipping-address software-factory scenario. As part of this hackathon build, we contributed reusable NVIDIA OpenShell sandbox + Mattermost connector support upstream in **[octogee-ai/octogee-cloud#1443](https://github.com/octogee-ai/octogee-cloud/pull/1443)**.
+- **[OpenClaw](https://github.com/openclaw/openclaw)** — Agent gateway runtime, bundled **Requesty** model provider (`REQUESTY_API_KEY`), `@openclaw/openshell-sandbox`, and `@openclaw/mattermost`.
+- **[NVIDIA OpenShell](https://github.com/ai-openshell/openshell)** — Kernel-level sandbox, Landlock/seccomp enforcement, L7 binary-scoped egress supervisor, and credential provider broker.
 
 ## License
 

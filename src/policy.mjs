@@ -76,7 +76,7 @@ export function renderPolicyYaml({
 
 export function buildOpenClawConfig({
   mode = "mattermost",
-  model = "openai/gpt-5-mini",
+  model = "requesty/requesty-free",
   workspaceDir,
   policyPath,
   sandboxImage = "octogee-openshell-sandbox:local",

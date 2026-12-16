@@ -49,7 +49,7 @@ Usage:
   workshop init [--mode=mattermost|local|slack] [--home=PATH] [--host-ip=IP] [--staging-port=4040]
                 [--mattermost-url=http://127.0.0.1:8065]
                 [--openshell-workspace=workshop] [--openshell-gateway=NAME]
-                [--landlock=hard_requirement|best_effort] [--model=openai/gpt-5-mini]
+                [--landlock=hard_requirement|best_effort] [--model=requesty/requesty-free]
   workshop staging [--port=4040] [--host=0.0.0.0]
   workshop review [--home=PATH]
   workshop commit -m "message" [--home=PATH]
@@ -65,7 +65,7 @@ async function handleInit(flags) {
   const openshellWorkspace = String(flags["openshell-workspace"] || "workshop");
   const openshellGateway = String(flags["openshell-gateway"] || "");
   const hostIp = String(flags["host-ip"] || "");
-  const model = String(flags.model || process.env.WORKSHOP_MODEL || "openai/gpt-5-mini");
+  const model = String(flags.model || process.env.WORKSHOP_MODEL || "requesty/requesty-free");
   const sandboxImage = String(flags["sandbox-image"] || "octogee-openshell-sandbox:local");
   const mattermostUrl = String(flags["mattermost-url"] || process.env.MATTERMOST_URL || "http://127.0.0.1:8065");
 
