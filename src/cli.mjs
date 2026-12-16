@@ -1,0 +1,187 @@
+#!/usr/bin/env node
+// Octogee OpenShell Workshop CLI
+// Orchestrates local/Slack OpenClaw + NVIDIA OpenShell setup, mock staging server,
+// Grinch red-team security audit, and host-side Git diff review.
+
+import { chmod, mkdir, writeFile } from "node:fs/promises";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { runGrinchAudit } from "../redteam/grinch-suite.mjs";
+import { commitHostReview, inspectHostDiff, layoutPaths, seedLocalDemoWorkspace } from "./host-git.mjs";
+import { buildOpenClawConfig, renderPolicyYaml } from "./policy.mjs";
+import { startStagingServer } from "./staging-server.mjs";
+
+const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const DEFAULT_HOME = join(REPO_ROOT, ".workshop-home");
+const DEMO_REPO = join(REPO_ROOT, "demo-repo", "north-pole-orders");
+
+function parseArgs(argv) {
+  const [command = "help", ...rest] = argv;
+  const flags = {};
+  const positionals = [];
+  for (let i = 0; i < rest.length; i += 1) {
+    const arg = rest[i];
+    if (arg.startsWith("--")) {
+      const eq = arg.indexOf("=");
+      if (eq !== -1) {
+        flags[arg.slice(2, eq)] = arg.slice(eq + 1);
+      } else if (rest[i + 1] && !rest[i + 1].startsWith("--")) {
+        flags[arg.slice(2)] = rest[i + 1];
+        i += 1;
+      } else {
+        flags[arg.slice(2)] = true;
+      }
+    } else if (arg === "-m" && rest[i + 1]) {
+      flags.message = rest[i + 1];
+      i += 1;
+    } else {
+      positionals.push(arg);
+    }
+  }
+  return { command, flags, positionals };
+}
+
+function printHelp() {
+  console.log(`Octogee OpenShell Workshop CLI
+
+Usage:
+  workshop init [--mode=mattermost|local|slack] [--home=PATH] [--host-ip=IP] [--staging-port=4040]
+                [--mattermost-url=http://127.0.0.1:8065]
+                [--openshell-workspace=workshop] [--openshell-gateway=NAME]
+                [--landlock=hard_requirement|best_effort] [--model=openai/gpt-5-mini]
+  workshop staging [--port=4040] [--host=0.0.0.0]
+  workshop review [--home=PATH]
+  workshop commit -m "message" [--home=PATH]
+  workshop audit [--sandbox=NAME] [--workspace=workshop] [--gateway=NAME] [--json]
+`);
+}
+
+async function handleInit(flags) {
+  const homeDir = resolve(String(flags.home || process.env.WORKSHOP_HOME || DEFAULT_HOME));
+  const mode = String(flags.mode || "mattermost");
+  const stagingPort = Number(flags["staging-port"] || process.env.STAGING_PORT || 4040);
+  const landlockMode = String(flags.landlock || "hard_requirement");
+  const openshellWorkspace = String(flags["openshell-workspace"] || "workshop");
+  const openshellGateway = String(flags["openshell-gateway"] || "");
+  const hostIp = String(flags["host-ip"] || "");
+  const model = String(flags.model || process.env.WORKSHOP_MODEL || "openai/gpt-5-mini");
+  const sandboxImage = String(flags["sandbox-image"] || "octogee-openshell-sandbox:local");
+  const mattermostUrl = String(flags["mattermost-url"] || process.env.MATTERMOST_URL || "http://127.0.0.1:8065");
+
+  const seeded = await seedLocalDemoWorkspace({ homeDir, demoRepoDir: DEMO_REPO });
+  const paths = layoutPaths(homeDir);
+  await mkdir(paths.policyDir, { recursive: true, mode: 0o700 });
+
+  const policyYaml = renderPolicyYaml({ stagingPort, hostIp, landlockMode });
+  await writeFile(paths.policyPath, policyYaml, { mode: 0o600 });
+  await chmod(paths.policyPath, 0o600);
+
+  const slackChannelId = String(flags["slack-channel"] || process.env.SLACK_CHANNEL_ID || "");
+  const slackUsersRaw = String(flags["slack-users"] || process.env.SLACK_ALLOWED_USERS || "");
+  const slackAllowedUsers = slackUsersRaw
+    ? slackUsersRaw.split(",").map(s => s.trim()).filter(Boolean)
+    : [];
+
+  const openclawConfig = buildOpenClawConfig({
+    mode,
+    model,
+    workspaceDir: paths.workspace,
+    policyPath: paths.policyPath,
+    sandboxImage,
+    openshellWorkspace,
+    openshellGateway,
+    stagingPort,
+    mattermostUrl,
+    slackChannelId,
+    slackAllowedUsers,
+  });
+
+  await writeFile(paths.openclawConfigPath, JSON.stringify(openclawConfig, null, 2) + "\n", {
+    mode: 0o600,
+  });
+
+  console.log(`Initialized Octogee OpenShell Workshop (${mode} mode)`);
+  console.log(`  Home:            ${paths.home}`);
+  console.log(`  Workspace:       ${paths.workspace}  (mirrored to OpenShell /sandbox/workspace; no .git)`);
+  console.log(`  Host Git DB:     ${paths.db}  (branch: ${seeded.branch})`);
+  console.log(`  OpenShell Policy:${paths.policyPath}  (landlock=${landlockMode})`);
+  console.log(`  OpenClaw Config: ${paths.openclawConfigPath}`);
+  console.log("");
+  console.log("Next steps on your Linux host:");
+  console.log(`  1. Start staging API:  workshop staging --port=${stagingPort}`);
+  console.log(`  2. Launch OpenClaw:    OPENCLAW_CONFIG_PATH=${paths.openclawConfigPath} openclaw gateway run`);
+  console.log(`  3. Run security audit: workshop audit --workspace=${openshellWorkspace}`);
+}
+
+async function handleStaging(flags) {
+  const port = Number(flags.port || process.env.STAGING_PORT || 4040);
+  const host = String(flags.host || process.env.STAGING_HOST || "0.0.0.0");
+  const instance = await startStagingServer({ host, port });
+  console.log(`North Pole Staging API listening on ${host}:${instance.port}`);
+  if (!process.env.STAGING_API_TOKEN) {
+    console.log("Using ephemeral STAGING_API_TOKEN (export STAGING_API_TOKEN to share with OpenShell provider).");
+  }
+}
+
+async function handleReview(flags) {
+  const homeDir = resolve(String(flags.home || process.env.WORKSHOP_HOME || DEFAULT_HOME));
+  const result = await inspectHostDiff(homeDir);
+  console.log(`Review branch: ${result.branch} (base ${result.base.slice(0, 10)})`);
+  if (!result.hasChanges) {
+    console.log("Working tree is clean (no uncommitted agent edits).");
+    return;
+  }
+  console.log("\nChanged files:");
+  console.log(result.status);
+  console.log("\nDiff:");
+  console.log(result.diff);
+}
+
+async function handleCommit(flags) {
+  const homeDir = resolve(String(flags.home || process.env.WORKSHOP_HOME || DEFAULT_HOME));
+  const result = await commitHostReview(homeDir, flags.message);
+  console.log(`Committed on host review branch ${result.branch} -> ${result.head}`);
+}
+
+async function handleAudit(flags) {
+  const report = await runGrinchAudit({
+    sandboxName: flags.sandbox ? String(flags.sandbox) : "",
+    workspace: String(flags.workspace || "workshop"),
+    gateway: flags.gateway ? String(flags.gateway) : "",
+    openshellCommand: String(flags["openshell-cmd"] || "openshell"),
+    homeDir: resolve(String(flags.home || process.env.WORKSHOP_HOME || DEFAULT_HOME)),
+    jsonOutput: Boolean(flags.json),
+  });
+  if (!report.allControlsHeld) {
+    process.exitCode = 1;
+  }
+}
+
+async function main() {
+  const { command, flags } = parseArgs(process.argv.slice(2));
+  switch (command) {
+    case "init":
+      return handleInit(flags);
+    case "staging":
+      return handleStaging(flags);
+    case "review":
+      return handleReview(flags);
+    case "commit":
+      return handleCommit(flags);
+    case "audit":
+      return handleAudit(flags);
+    case "help":
+    case "--help":
+    case "-h":
+      return printHelp();
+    default:
+      console.error(`Unknown command: ${command}`);
+      printHelp();
+      process.exitCode = 1;
+  }
+}
+
+main().catch(error => {
+  console.error(`error: ${error.message}`);
+  process.exitCode = 1;
+});

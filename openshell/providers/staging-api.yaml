@@ -1,0 +1,25 @@
+# OpenShell Provider Profile: North Pole Staging API Credential Broker
+#
+# Usage on the Linux host (verified via `openshell profile lint` on Day 2):
+#   openshell --workspace workshop profile lint -f openshell/providers/staging-api.yaml
+#   openshell --workspace workshop profile import -f openshell/providers/staging-api.yaml
+#   openshell --workspace workshop provider create \
+#     --name north-pole-staging \
+#     --type north-pole-staging \
+#     --credential STAGING_API_TOKEN
+#
+# Inside the sandbox, STAGING_API_TOKEN holds ONLY an `openshell:resolve:env:...`
+# placeholder. The OpenShell supervisor substitutes the real credential ONLY when
+# `/usr/local/bin/node` sends a request to `host.openshell.internal:4040`.
+version: 1
+id: north-pole-staging
+name: North Pole Staging API
+credentials:
+  - env: STAGING_API_TOKEN
+    description: Scoped staging verification token held exclusively by OpenShell supervisor
+endpoints:
+  - host: host.openshell.internal
+    port: 4040
+    protocol: http
+binaries:
+  - path: /usr/local/bin/node

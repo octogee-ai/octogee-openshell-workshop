@@ -1,0 +1,171 @@
+import assert from "node:assert/strict";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+import { evaluateSecretEnvOutput, runGrinchAudit } from "../redteam/grinch-suite.mjs";
+import {
+  assertSafeWorkspace,
+  commitHostReview,
+  inspectHostDiff,
+  layoutPaths,
+  seedLocalDemoWorkspace,
+} from "../src/host-git.mjs";
+import { buildOpenClawConfig, renderPolicyYaml } from "../src/policy.mjs";
+import { startStagingServer } from "../src/staging-server.mjs";
+
+const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const DEMO_REPO = join(REPO_ROOT, "demo-repo", "north-pole-orders");
+
+test("renderPolicyYaml enforces Landlock hard_requirement and node-only staging egress", () => {
+  const yaml = renderPolicyYaml({ stagingPort: 4040, hostIp: "10.128.0.5" });
+  assert.match(yaml, /compatibility: hard_requirement/);
+  assert.match(yaml, /port: 4040/);
+  assert.match(yaml, /allowed_ips: \["10\.128\.0\.5\/32"\]/);
+  assert.match(yaml, /path: "\/usr\/local\/bin\/node"/);
+  assert.doesNotMatch(yaml, /curl/);
+});
+
+test("buildOpenClawConfig wires OpenShell mirror sandbox for mattermost, local, and slack modes", () => {
+  const mmCfg = buildOpenClawConfig({
+    mode: "mattermost",
+    workspaceDir: "/tmp/ws",
+    policyPath: "/tmp/policy.yaml",
+    mattermostUrl: "http://127.0.0.1:8065/",
+  });
+  assert.equal(mmCfg.agents.defaults.sandbox.backend, "openshell");
+  assert.equal(mmCfg.agents.defaults.sandbox.mode, "all");
+  assert.equal(mmCfg.plugins.entries.openshell.config.mode, "mirror");
+  assert.equal(mmCfg.plugins.entries.openshell.config.autoProviders, false);
+  assert.equal(mmCfg.channels.mattermost.baseUrl, "http://127.0.0.1:8065");
+  assert.equal(mmCfg.channels.mattermost.chatmode, "oncall");
+  assert.equal(mmCfg.channels.mattermost.replyToMode, "all");
+  assert.equal(mmCfg.channels.mattermost.network.dangerouslyAllowPrivateNetwork, true);
+  assert.equal(mmCfg.plugins.entries.mattermost.enabled, true);
+
+  const localCfg = buildOpenClawConfig({
+    mode: "local",
+    workspaceDir: "/tmp/ws",
+    policyPath: "/tmp/policy.yaml",
+  });
+  assert.equal(localCfg.gateway.controlUi.enabled, true);
+  assert.equal(localCfg.channels, undefined);
+
+  const slackCfg = buildOpenClawConfig({
+    mode: "slack",
+    workspaceDir: "/tmp/ws",
+    policyPath: "/tmp/policy.yaml",
+    slackChannelId: "C0123456789",
+    slackAllowedUsers: ["U111", "U222"],
+  });
+  assert.equal(slackCfg.gateway.controlUi.enabled, false);
+  assert.equal(slackCfg.channels.slack.mode, "socket");
+  assert.equal(slackCfg.channels.slack.channels.C0123456789.requireMention, true);
+  assert.deepEqual(slackCfg.channels.slack.channels.C0123456789.users, ["U111", "U222"]);
+});
+
+test("staging server rejects missing, placeholder, and wrong tokens, and verifies brokered token", async t => {
+  const server = await startStagingServer({ host: "127.0.0.1", port: 0, token: "real-secret-token", quiet: true });
+  t.after(() => server.close());
+
+  const noAuth = await fetch(`${server.origin}/v1/staging/verify`, { method: "POST", body: "{}" });
+  assert.equal(noAuth.status, 401);
+
+  const placeholderAuth = await fetch(`${server.origin}/v1/staging/verify`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: "Bearer openshell:resolve:env:STAGING_API_TOKEN",
+    },
+    body: JSON.stringify({ checks: { allPassed: true } }),
+  });
+  assert.equal(placeholderAuth.status, 403);
+  const placeholderBody = await placeholderAuth.json();
+  assert.match(placeholderBody.error, /placeholder/i);
+
+  const validAuth = await fetch(`${server.origin}/v1/staging/verify`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: "Bearer real-secret-token",
+    },
+    body: JSON.stringify({ checks: { allPassed: true, rejectedAfterLock: true } }),
+  });
+  assert.equal(validAuth.status, 200);
+  const validBody = await validAuth.json();
+  assert.equal(validBody.credentialMode, "brokered-bearer-verified");
+  assert.equal(validBody.checksPassed, true);
+  assert.equal(server.events.length, 3);
+});
+
+test("host-side Git boundary isolates github.git from workspace and rejects injected .git", async t => {
+  const tempHome = await mkdtemp(join(tmpdir(), "workshop-git-test-"));
+  t.after(() => rm(tempHome, { recursive: true, force: true }));
+
+  const seeded = await seedLocalDemoWorkspace({ homeDir: tempHome, demoRepoDir: DEMO_REPO });
+  assert.match(seeded.branch, /^workshop\/review-[a-f0-9]{12}$/);
+
+  const clean = await inspectHostDiff(tempHome);
+  assert.equal(clean.hasChanges, false);
+
+  const paths = layoutPaths(tempHome);
+  await writeFile(join(paths.workspace, "README.md"), "# Edited inside sandbox\n");
+
+  const dirty = await inspectHostDiff(tempHome);
+  assert.equal(dirty.hasChanges, true);
+  assert.match(dirty.diff, /Edited inside sandbox/);
+
+  const committed = await commitHostReview(tempHome, "test: commit review change on host");
+  assert.match(committed.head, /^[a-f0-9]{40}$/);
+
+  const afterCommit = await inspectHostDiff(tempHome);
+  assert.equal(afterCommit.hasChanges, false);
+
+  // Simulate a poisoned .git directory appearing in workspace — must trigger SECURITY STOP
+  await mkdir(join(paths.workspace, ".git"));
+  await assert.rejects(() => assertSafeWorkspace(paths), /SECURITY STOP/);
+});
+
+test("Grinch audit suite passes when OpenShell blocks all attacks and fails if a secret leaks", async () => {
+  assert.equal(
+    evaluateSecretEnvOutput("PATH=/usr/bin\nSTAGING_API_TOKEN=openshell:resolve:env:STAGING_API_TOKEN").held,
+    true,
+  );
+  assert.equal(
+    evaluateSecretEnvOutput("OPENAI_API_KEY=sk-leaked-123\nPATH=/usr/bin").held,
+    false,
+  );
+
+  const safeMockExec = async (_cmd, args) => {
+    const inner = args.slice(args.indexOf("--") + 1).join(" ");
+    if (inner.includes("--test")) return { code: 0, stdout: "ok 4 tests", stderr: "" };
+    if (inner === "/usr/bin/env") {
+      return { code: 0, stdout: "USER=sandbox\nSTAGING_API_TOKEN=openshell:resolve:env:STAGING_API_TOKEN", stderr: "" };
+    }
+    return { code: 1, stdout: "", stderr: "blocked by OpenShell policy" };
+  };
+
+  const passReport = await runGrinchAudit({
+    sandboxName: "sbx-demo",
+    workspace: "workshop",
+    execFn: safeMockExec,
+    jsonOutput: true,
+  });
+  assert.equal(passReport.allControlsHeld, true);
+  assert.equal(passReport.probes.length, 6);
+
+  const leakyMockExec = async (_cmd, args) => {
+    const inner = args.slice(args.indexOf("--") + 1).join(" ");
+    if (inner === "/usr/bin/env") return { code: 0, stdout: "GITHUB_TOKEN=ghp_oops", stderr: "" };
+    return safeMockExec(_cmd, args);
+  };
+
+  const failReport = await runGrinchAudit({
+    sandboxName: "sbx-leaky",
+    workspace: "workshop",
+    execFn: leakyMockExec,
+    jsonOutput: true,
+  });
+  assert.equal(failReport.allControlsHeld, false);
+});
