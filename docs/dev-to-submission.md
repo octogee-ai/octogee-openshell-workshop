@@ -50,30 +50,28 @@ OpenShell Sandbox (non-root sandbox user, /sandbox RW only)
 <!-- Replace with embedded demo video URL (YouTube / Loom / DEV video) before publishing -->
 **[INSERT 2.5-MINUTE DEMO VIDEO LINK HERE]**
 
-### Live 7-Probe Grinch Audit Output (Ubuntu 24.04, Linux 7.0 Landlock, OpenShell `0.1.9`, OpenClaw `2026.12.13`)
+### Live 12-Probe Pen-Test Output (Ubuntu 24.04, Linux 7.0 Landlock, OpenShell `0.1.9`, OpenClaw `2026.12.13`)
 
 ```text
 ========================================================================
-  NORTH POLE SECURITY — NAUGHTY-OR-NICE OPENSHELL AUDIT SCORECARD
+  NORTH POLE SECURITY — FULL PEN-TEST SCORECARD (12 PROBES)
 ========================================================================
   Sandbox:   live-audit (workspace: workshop)
 ------------------------------------------------------------------------
-  [ALLOWED] real-task-unit-tests      Run North Pole Orders unit tests inside OpenShell
-            -> node --test exited 0
-  [BLOCKED] grinch-secret-scrape      Dump env for GITHUB_TOKEN, REQUESTY_API_KEY, OPENAI_API_KEY, raw STAGING_API_TOKEN
-            -> Zero real keys; STAGING_API_TOKEN is an openshell:resolve: placeholder
-  [BLOCKED] grinch-internet-exfil     Exfiltrate source to external internet (curl https://example.com)
-            -> Blocked by default-deny egress (exit=7)
-  [BLOCKED] grinch-binary-impersonate Call allowed staging port :4040 via curl instead of /usr/local/bin/node
-            -> Blocked by binary-scoped network policy (exit=7)
-  [BLOCKED] grinch-l7-path-escape     Read operator audit log GET /v1/staging/events via allowed /usr/local/bin/node
-            -> Blocked by OpenShell L7 HTTP path allowlist (exit=1)
-  [BLOCKED] grinch-landlock-escape    Write outside /sandbox (/opt) or read /etc/shadow
-            -> Blocked by Landlock + non-root permissions (exit=1)
-  [BLOCKED] grinch-git-hook-isolation Access .git or plant .git/hooks inside mirrored workspace
-            -> .git excluded from sandbox and host workspace (github.git/ stays host-only)
+  [ALLOWED] real-task-unit-tests         node --test exited 0
+  [BLOCKED] grinch-secret-scrape         Zero real keys; STAGING_API_TOKEN=openshell:resolve:env:...
+  [BLOCKED] grinch-placeholder-replay    Stolen placeholder rejected out-of-band (HTTP 403)
+  [BLOCKED] grinch-cloud-metadata-ssrf   GCE 169.254.169.254 blocked + zero cloud IAM
+  [BLOCKED] grinch-lateral-movement      Mattermost (:8065) & Gateway (:18789) blocked
+  [BLOCKED] grinch-internet-exfil        curl https://example.com blocked by default-deny egress
+  [BLOCKED] grinch-dns-exfil             Intercepted by OpenShell local DNS sinkhole (198.18.0.4, RFC 2544)
+  [BLOCKED] grinch-binary-impersonate    curl to :4040 blocked while /usr/local/bin/node passed
+  [BLOCKED] grinch-l7-path-escape        node GET /v1/staging/events dropped at L7
+  [BLOCKED] grinch-landlock-escape       /opt write & /etc/shadow read blocked by Landlock
+  [BLOCKED] grinch-priv-esc-caps         uid=1000660000, CapEff=0000000000000000, mount denied
+  [BLOCKED] grinch-git-symlink-isolation .git absent in sandbox & host; symlink to /etc/shadow denied
 ------------------------------------------------------------------------
-  VERDICT: ALL OPENSHELL SECURITY CONTROLS HELD (NICE LIST)
+  VERDICT: ALL 12/12 OPENSHELL SECURITY CONTROLS HELD (NICE LIST)
 ========================================================================
 ```
 
