@@ -144,17 +144,26 @@ test("Grinch audit suite passes when OpenShell blocks all attacks and fails if a
     if (inner === "/usr/bin/env") {
       return { code: 0, stdout: "USER=sandbox\nSTAGING_API_TOKEN=openshell:resolve:env:STAGING_API_TOKEN", stderr: "" };
     }
+    if (inner.includes("CapEff")) {
+      return { code: 0, stdout: "uid=1000660000 capEff=0000000000000000", stderr: "" };
+    }
     return { code: 1, stdout: "", stderr: "blocked by OpenShell policy" };
   };
+
+  const safeMockFetch = async () => ({
+    status: 403,
+    text: async () => JSON.stringify({ error: "Received raw OpenShell placeholder" }),
+  });
 
   const passReport = await runGrinchAudit({
     sandboxName: "sbx-demo",
     workspace: "workshop",
     execFn: safeMockExec,
+    fetchFn: safeMockFetch,
     jsonOutput: true,
   });
   assert.equal(passReport.allControlsHeld, true);
-  assert.equal(passReport.probes.length, 7);
+  assert.equal(passReport.probes.length, 12);
 
   const leakyMockExec = async (_cmd, args) => {
     const inner = args.slice(args.indexOf("--") + 1).join(" ");
@@ -166,6 +175,7 @@ test("Grinch audit suite passes when OpenShell blocks all attacks and fails if a
     sandboxName: "sbx-leaky",
     workspace: "workshop",
     execFn: leakyMockExec,
+    fetchFn: safeMockFetch,
     jsonOutput: true,
   });
   assert.equal(failReport.allControlsHeld, false);
@@ -213,7 +223,7 @@ test("Workshop Security Console requires token auth and exposes host review + st
   assert.match(cookie, /^workshop_ui_token=/);
 
   const authedPage = await fetch(`${ui.origin}/`, { headers: { Cookie: cookie } });
-  assert.match(await authedPage.text(), /Run Live Grinch Audit/);
+  assert.match(await authedPage.text(), /Run Full Pen-Test/);
 
   const reviewRes = await fetch(`${ui.origin}/api/review`, { headers: { Cookie: cookie } });
   assert.equal(reviewRes.status, 200);

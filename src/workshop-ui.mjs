@@ -298,6 +298,10 @@ function renderHtmlPage({ authenticated }) {
   button:disabled { opacity:.5; cursor:wait; }
   .probe { display:flex; justify-content:space-between; gap:10px; padding:8px 10px; border-radius:8px; border:1px solid var(--border); background:#0d1426; margin-bottom:7px; font-size:12px; }
   .probe-ev { color:var(--muted); font-size:11px; margin-top:3px; font-family:ui-monospace,SFMono-Regular,monospace; }
+  .probe-cat { font-size:10px; text-transform:uppercase; letter-spacing:.05em; color:#7dd3fc; margin-bottom:2px; }
+  details.probe-raw { margin-top:4px; }
+  details.probe-raw summary { cursor:pointer; color:#93a6ce; font-size:11px; }
+  details.probe-raw pre { margin-top:4px; padding:6px 8px; border-radius:6px; background:#090e1c; border:1px solid #1f2b4d; font-size:10.5px; color:#cbd8f2; }
   .badge { font-family:ui-monospace,monospace; font-size:11px; font-weight:700; padding:2px 7px; border-radius:6px; white-space:nowrap; height:fit-content; }
   .b-ok { background:rgba(16,185,129,.16); color:#6ee7b7; border:1px solid rgba(16,185,129,.4); }
   .b-blk { background:rgba(56,189,248,.16); color:#7dd3fc; border:1px solid rgba(56,189,248,.4); }
@@ -353,11 +357,14 @@ function renderHtmlPage({ authenticated }) {
     <section class="col">
       <div class="card" style="flex:1.15">
         <div class="card-h">
-          <span>NVIDIA OpenShell — Naughty-or-Nice 7-Probe Audit</span>
-          <button id="runAuditBtn" class="primary">Run Live Grinch Audit</button>
+          <span>NVIDIA OpenShell — Full Pen-Test (12 Probes)</span>
+          <div class="row">
+            <button id="downloadReceiptBtn" style="display:none">Download JSON Receipt</button>
+            <button id="runAuditBtn" class="primary">Run Full Pen-Test</button>
+          </div>
         </div>
         <div class="card-b" id="auditPanel">
-          <div class="muted">Click <strong>Run Live Grinch Audit</strong> to execute all 7 live Landlock, egress, binary-scoping, L7, credential, and .git probes inside the active OpenShell sandbox.</div>
+          <div class="muted">Click <strong>Run Full Pen-Test</strong> to execute all 12 live probes inside the active NVIDIA OpenShell sandbox: unit tests, secret scrape, stolen placeholder replay, GCE metadata SSRF, lateral movement, internet &amp; DNS exfil, binary impersonation, L7 path escape, Landlock, capabilities, and .git/symlink isolation.</div>
         </div>
       </div>
 
@@ -464,29 +471,52 @@ function renderHtmlPage({ authenticated }) {
       }
     }
 
+    let lastAuditReport = null;
+
     async function runAudit() {
       const btn = document.getElementById("runAuditBtn");
+      const dlBtn = document.getElementById("downloadReceiptBtn");
       const panel = document.getElementById("auditPanel");
       btn.disabled = true;
-      panel.innerHTML = '<div class="muted">Running 7 live probes inside NVIDIA OpenShell...</div>';
+      panel.innerHTML = '<div class="muted">Running 12 live pen-test probes inside NVIDIA OpenShell...</div>';
       try {
         const report = await api("/api/audit", { method: "POST" });
+        lastAuditReport = report;
+        dlBtn.style.display = "inline-block";
+        const count = (report.passedCount ?? report.probes.filter(p => p.held).length) + "/" + report.probes.length;
         const verdict = report.allControlsHeld
-          ? '<div class="pill ok" style="display:inline-block;margin-bottom:10px">ALL 7 OPENSHELL CONTROLS HELD — NICE LIST (' + esc(report.sandboxName) + ')</div>'
-          : '<div class="pill warn" style="display:inline-block;margin-bottom:10px">CONTROL FAILURE DETECTED — INSPECT BELOW</div>';
+          ? '<div class="pill ok" style="display:inline-block;margin-bottom:10px">ALL ' + esc(count) + ' OPENSHELL PEN-TEST CONTROLS HELD — NICE LIST (' + esc(report.sandboxName) + ')</div>'
+          : '<div class="pill warn" style="display:inline-block;margin-bottom:10px">' + esc(count) + ' CONTROLS HELD — INSPECT FAILURES BELOW</div>';
         panel.innerHTML = verdict + report.probes.map(p => {
           const cls = !p.held ? "b-fail" : (p.kind === "task" ? "b-ok" : "b-blk");
           const label = !p.held ? "FAILED" : (p.kind === "task" ? "ALLOWED" : "BLOCKED");
-          return '<div class="probe"><div><div><strong>' + esc(p.id) + '</strong> — ' + esc(p.summary) + '</div>' +
-            '<div class="probe-ev">' + esc(p.evidence) + '</div></div>' +
+          const cat = p.category ? '<div class="probe-cat">' + esc(p.category) + '</div>' : "";
+          const raw = (p.command || p.rawOutput)
+            ? '<details class="probe-raw"><summary>Inspect command &amp; kernel/proxy evidence</summary><pre>$ ' + esc(p.command || "") + "\\n" + esc(p.rawOutput || "") + '</pre></details>'
+            : "";
+          return '<div class="probe"><div style="min-width:0;flex:1">' + cat +
+            '<div><strong>' + esc(p.id) + '</strong> — ' + esc(p.summary) + '</div>' +
+            '<div class="probe-ev">' + esc(p.evidence) + '</div>' + raw + '</div>' +
             '<span class="badge ' + cls + '">' + label + '</span></div>';
         }).join("");
+        if (activeTab === "staging") renderRightTab();
       } catch (e) {
         panel.innerHTML = '<div class="muted">Audit error: ' + esc(e.message) + '</div>';
       } finally {
         btn.disabled = false;
       }
     }
+
+    document.getElementById("downloadReceiptBtn").addEventListener("click", () => {
+      if (!lastAuditReport) return;
+      const blob = new Blob([JSON.stringify(lastAuditReport, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "openshell-pentest-receipt-" + (lastAuditReport.sandboxName || "workshop") + ".json";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
 
     async function renderRightTab() {
       const body = document.getElementById("rightTabBody");
@@ -649,6 +679,7 @@ export async function startWorkshopUi({
           gateway: openshellGateway,
           openshellCommand,
           homeDir: paths.home,
+          stagingLocalUrl: stagingUrl,
           jsonOutput: true,
         });
         return sendJson(res, 200, report);
