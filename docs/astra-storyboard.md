@@ -1,3 +1,5 @@
+> **Superseded.** This storyboard describes the first video, which used a scripted console and a Mattermost channel. The current shot list is [demo-video-script.md](demo-video-script.md). Kept for the art direction and the cast.
+
 # Astra Video Storyboard & Voiceover Script
 ## **Octogee OpenShell Workshop — "The Grinch Couldn't Break Out"**
 
