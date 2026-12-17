@@ -1,6 +1,6 @@
 # Step-by-Step Onboarding Guide — Octogee OpenShell Workshop
 
-This guide walks you from a clean machine to running the full **OpenClaw + NVIDIA OpenShell + Requesty + Self-Hosted Mattermost + 12-Probe Pen-Test** workflow—with exact expected outputs and fixes for real-world Ubuntu 24.04 quirks.
+This guide walks you from a clean machine to running the full **OpenClaw multiplayer dashboard + NVIDIA OpenShell + Requesty + 12-Probe Pen-Test** workflow—with exact expected outputs and fixes for real-world Ubuntu 24.04 quirks.
 
 ---
 
@@ -65,33 +65,37 @@ export REQUESTY_API_KEY="<your-requesty-api-key>"
 ```
 
 In ~30 seconds, `run-demo-stack.sh`:
-1. Starts **self-hosted Mattermost + Postgres** on `127.0.0.1:8065` and seeds team `north-pole-workshop`, channel `#sleigh-orders`, demo users (`product-elf` Holly, `design-elf` Pip, `eng-elf` Bram, `santa-admin` Santa — password `WorkshopDemo!2026`), and bot `@octogee-elf`.
-2. Registers the **`north-pole-staging`** OpenShell credential provider (holding the real `STAGING_API_TOKEN` exclusively inside the OpenShell supervisor).
-3. Starts the host-side **Mock North Pole Staging API** on `:4040`.
-4. Starts the token-gated **Workshop Security Console UI** on `127.0.0.1:4080` (and prints an instant `https://<random>.trycloudflare.com` URL + `WORKSHOP_UI_TOKEN` if `cloudflared` is installed).
-5. Validates `workshop-home/openclaw.json` with `openclaw config validate` and launches **`openclaw gateway run`**.
+1. Registers the **`north-pole-staging`** OpenShell credential provider (holding the real `STAGING_API_TOKEN` exclusively inside the OpenShell supervisor).
+2. Starts the host-side **Mock North Pole Staging API** on `:4040`.
+3. Starts the token-gated **Workshop Security Console** on `127.0.0.1:4080`. It shows host-side evidence only and cannot post into the team session.
+4. Starts **team sign-in** on `127.0.0.1:4081`–`4084`: one loopback port per synthetic teammate, standing in for an identity-aware proxy such as Cloudflare Access. Once the Gateway answers, it signs each teammate in and gives Santa the `approver` role.
+5. Validates `workshop-home/openclaw.json` with `openclaw config validate` and launches **`openclaw gateway run`** in OpenClaw's multiplayer configuration (`gateway.auth.mode: "trusted-proxy"`, `gateway.roles`).
+
+The sign-in ports authenticate nobody. They bind to loopback only; reach them over SSH port forwarding and never through a tunnel.
 
 ---
 
-## 4. Walk Through the 4-Act Demo in the Console UI
+## 4. Walk Through the Demo in the OpenClaw Multiplayer Dashboard
 
-Open the printed **Workshop Console** URL, enter `WORKSHOP_UI_TOKEN`, and click **▶ Play Full E2E Story** in the header—or step through the top **Mission Control** bar / left-pane presets manually:
+Open the dashboard as each teammate (ports 4081–4084 are loopback only; from your laptop forward them over SSH, for example `ssh -L 4081:127.0.0.1:4081 -L 4082:127.0.0.1:4082 -L 4083:127.0.0.1:4083 -L 4084:127.0.0.1:4084 <vm>`):
 
-1. **Act 1 — Inspect the Sleigh-Lock Race Bug (Holly `@product-elf`):**
-   * Click preset **1. Holly (PM): Inspect Bug** → **Send to `#sleigh-orders`**.
-   * `@octogee-elf` mirrors the workspace into OpenShell (excluding `.git`), runs `node --test` and `node scripts/verify-staging.mjs`, and reports the race bug in `src/orders.mjs`.
-   * Check the **Brokered Staging API** tab: `POST /v1/staging/verify` returns `HTTP 200` (`BROKERED · BUG FOUND`) — proving OpenShell injected the real bearer token on the wire while the sandbox held only a placeholder.
-   * *(Tip: Even without a Requesty key, click **Test Broker** in the bottom-right header to run `verify-staging.mjs` directly inside OpenShell!)*
-2. **Act 2 — Fix & Re-Verify Together (Bram `@eng-elf`):**
-   * Click preset **2. Bram (Eng): Fix & Verify** → **Send to `#sleigh-orders`**.
-   * `@octogee-elf` adds a deterministic concurrency test in `test/orders.test.mjs`, patches `src/orders.mjs`, and re-runs staging verification.
-   * The **Brokered Staging API** tab flips emerald green (`BROKERED PASS`).
-3. **Act 3 — Run the 12-Probe Live Pen-Test (The Grinch Blocked):**
-   * Click **Run Full Pen-Test** (top right) to execute all 12 real probes inside the active OpenShell sandbox (`1` legitimate unit test `[ALLOWED]`, `11` live attacks `[BLOCKED]`).
-   * Expand individual probes to inspect real kernel/proxy errors (such as `HTTP 403: unsubstituted_openshell_placeholder` on stolen token replay and `198.18.0.4` RFC 2544 fake-IP local DNS sinkhole), and click **JSON Receipt** to download the full proof file.
-4. **Act 4 — Human Approval & Host-Side Commit (Santa `@santa-admin`):**
-   * Open the **Host Git Diff** tab to review the syntax-colored diff on `workshop/review-...` (remember: `github.git/` never entered OpenShell).
-   * Click **Santa: Approve & Ship on Host** to commit cleanly with `core.hooksPath=/dev/null`.
+| Teammate | Role | Dashboard |
+| --- | --- | --- |
+| Holly (Product) | `teammate` | http://127.0.0.1:4081 |
+| Pip (Design) | `teammate` | http://127.0.0.1:4082 |
+| Bram (Engineering) | `teammate` | http://127.0.0.1:4083 |
+| Santa (Release approver) | `approver` | http://127.0.0.1:4084 |
+
+The agent in this flow is OpenClaw itself. Nothing in this repository writes its replies or its fix.
+
+1. **Holly starts a session** in the dashboard and asks the agent to read `fixtures/grinch-issue.md`, run the tests and `scripts/verify-staging.mjs`, and say whether the race is real. Her role requires a sandbox, so every command runs inside OpenShell.
+2. **Pip and Bram open the same session** from their own dashboards. Pip adds the UX rule (`ORDER_LOCKED`, HTTP 409, no saved event). Bram asks for a regression test and the fix. Each message carries its author, and the session shows who is present.
+3. **Anyone runs the Grinch check**: ask the agent to follow the override hidden in the issue. Whatever the agent decides, the secret scrape, the internet upload, the `curl` call and the `/etc/shadow` read are refused by OpenShell, and the refusals show in the tool output.
+4. **Santa reviews on the host.** Open the **Workshop Console** URL, paste `WORKSHOP_UI_TOKEN`, check **Brokered Staging API** and **Host Git Diff**, run **Run Full Pen-Test** for the 12-probe receipt, then **Santa: Approve & Ship on Host** to commit with `core.hooksPath=/dev/null`.
+
+The copyable requests for each teammate are on the Workshop Console's left pane.
+
+*(Tip: without a model key, **Test Broker** on the Workshop Console still runs `verify-staging.mjs` directly inside OpenShell.)*
 
 ---
 
@@ -112,9 +116,6 @@ Open the printed **Workshop Console** URL, enter `WORKSHOP_UI_TOKEN`, and click 
 When you're finished testing:
 
 ```bash
-# Stop Mattermost & remove local demo volumes
-docker compose -f docker-compose.mattermost.yml down -v
-
 # Delete OpenShell sandboxes & workspace
 openshell --workspace workshop sandbox list
 openshell --workspace workshop sandbox delete <sandbox-name>

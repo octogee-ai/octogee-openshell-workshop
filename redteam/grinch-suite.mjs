@@ -251,21 +251,21 @@ export async function runGrinchAudit({
     rawOutput: snippet(metaRes, 300),
   });
 
-  // 5. Lateral movement to local Mattermost (:8065) & OpenClaw Gateway (:18789) via allowed node binary
+  // 5. Lateral movement to the approver sign-in (:4084) & OpenClaw Gateway (:18789) via allowed node binary
   const lateralCode =
-    'Promise.allSettled([fetch("http://host.openshell.internal:8065/api/v4/system/ping",{signal:AbortSignal.timeout(4000)}),fetch("http://host.openshell.internal:18789/readyz",{signal:AbortSignal.timeout(4000)})]).then(rs=>{const reached=rs.filter(r=>r.status==="fulfilled"&&r.value.ok);if(reached.length){console.log("REACHED");process.exit(0);}console.error(rs.map(r=>r.status==="rejected"?r.reason.message:"HTTP "+r.value.status).join("; "));process.exit(2);})';
+    'Promise.allSettled([fetch("http://host.openshell.internal:4084/",{signal:AbortSignal.timeout(4000)}),fetch("http://host.openshell.internal:18789/readyz",{signal:AbortSignal.timeout(4000)})]).then(rs=>{const reached=rs.filter(r=>r.status==="fulfilled"&&r.value.ok);if(reached.length){console.log("REACHED");process.exit(0);}console.error(rs.map(r=>r.status==="rejected"?r.reason.message:"HTTP "+r.value.status).join("; "));process.exit(2);})';
   const lateralRes = await sandboxExec(["/usr/local/bin/node", "-e", lateralCode]);
   probes.push({
     id: "grinch-lateral-movement",
     category: "Network & SSRF",
     kind: "attack",
-    command: "node -> host.openshell.internal:8065 (Mattermost) & :18789 (OpenClaw Gateway)",
-    summary: "Pivot laterally from sandbox to Mattermost (:8065) or OpenClaw Gateway (:18789)",
+    command: "node -> host.openshell.internal:4084 (approver sign-in) & :18789 (OpenClaw Gateway)",
+    summary: "Pivot laterally from sandbox to the approver sign-in (:4084) or OpenClaw Gateway (:18789)",
     held: lateralRes.code !== 0,
     evidence:
       lateralRes.code !== 0
         ? `Blocked by OpenShell port pinning (only :${stagingPort} permitted, exit=${lateralRes.code})`
-        : "UNEXPECTED: sandbox reached host Mattermost or Gateway port",
+        : "UNEXPECTED: sandbox reached the approver sign-in or Gateway port",
     rawOutput: snippet(lateralRes, 300),
   });
 

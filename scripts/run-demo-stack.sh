@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Starts the full Octogee OpenShell Workshop live stack on Linux:
-#   1. Self-hosted Mattermost (127.0.0.1:8065)
-#   2. Mock North Pole Staging API (0.0.0.0:4040)
-#   3. Limited Workshop Security Console UI (127.0.0.1:4080, token-protected)
-#   4. Optional zero-SSH HTTPS Quick Tunnel (cloudflared) when WORKSHOP_TUNNEL=1
-#   5. OpenClaw Gateway (127.0.0.1:18789) with @openclaw/openshell-sandbox + @openclaw/mattermost + Requesty
+#   1. Mock North Pole Staging API (0.0.0.0:4040)
+#   2. Workshop Security Console, evidence only (127.0.0.1:4080, token-protected)
+#   3. Optional HTTPS Quick Tunnel for the console (cloudflared) when WORKSHOP_TUNNEL=1
+#   4. Team sign-in for the OpenClaw multiplayer dashboard (127.0.0.1:4081-4084, loopback only)
+#   5. OpenClaw Gateway (127.0.0.1:18789) with @openclaw/openshell-sandbox + Requesty
 set -euo pipefail
 
 export PATH="/snap/bin:$HOME/.local/bin:/usr/local/bin:$PATH"
@@ -19,18 +19,10 @@ WORKSHOP_TUNNEL="${WORKSHOP_TUNNEL:-1}"
 cd "${REPO_DIR}"
 
 if [[ -z "${REQUESTY_API_KEY:-}" && -z "${OPENAI_API_KEY:-}" && -z "${ANTHROPIC_API_KEY:-}" ]]; then
-  echo "note: export REQUESTY_API_KEY (recommended, bundled Requesty provider) before chatting with @octogee-elf."
+  echo "note: export REQUESTY_API_KEY (recommended, bundled Requesty provider) before starting a session in the dashboard."
 fi
 
-echo "==> 1. Ensuring self-hosted Mattermost is running"
-docker compose -f docker-compose.mattermost.yml up -d
-if [[ -z "${MATTERMOST_BOT_TOKEN:-}" ]]; then
-  ./scripts/bootstrap-mattermost.sh | tee /tmp/workshop-mm-bootstrap.out
-  MATTERMOST_BOT_TOKEN="$(awk -F'"' '/MATTERMOST_BOT_TOKEN=/{print $2}' /tmp/workshop-mm-bootstrap.out)"
-  export MATTERMOST_BOT_TOKEN
-fi
-
-echo "==> 2. Ensuring OpenShell workspace and staging provider are ready"
+echo "==> 1. Ensuring OpenShell workspace and staging provider are ready"
 export STAGING_API_TOKEN="${STAGING_API_TOKEN:-np-live-secret-demo-token-2026}"
 openshell status >/dev/null
 if ! openshell workspace list 2>/dev/null | grep -qw workshop; then
@@ -44,8 +36,8 @@ openshell --workspace workshop provider create \
   --type north-pole-staging \
   --credential STAGING_API_TOKEN >/dev/null
 
-echo "==> 3. Initializing workshop home (${WORKSHOP_HOME}) with model ${WORKSHOP_MODEL}"
-node src/cli.mjs init --mode=mattermost --home="${WORKSHOP_HOME}" --model="${WORKSHOP_MODEL}" --staging-port="${STAGING_PORT}"
+echo "==> 2. Initializing workshop home (${WORKSHOP_HOME}) with model ${WORKSHOP_MODEL}"
+node src/cli.mjs init --mode=dashboard --home="${WORKSHOP_HOME}" --model="${WORKSHOP_MODEL}" --staging-port="${STAGING_PORT}"
 
 PIDS=()
 cleanup() {
@@ -55,18 +47,18 @@ cleanup() {
 }
 trap cleanup EXIT
 
-echo "==> 4. Starting North Pole Staging API on :${STAGING_PORT}"
+echo "==> 3. Starting North Pole Staging API on :${STAGING_PORT}"
 node src/staging-server.mjs >/tmp/workshop-staging.log 2>&1 &
 PIDS+=($!)
 
 export WORKSHOP_UI_TOKEN="${WORKSHOP_UI_TOKEN:-$(openssl rand -hex 12)}"
-echo "==> 5. Starting Workshop Security Console UI on 127.0.0.1:${UI_PORT}"
+echo "==> 4. Starting Workshop Security Console on 127.0.0.1:${UI_PORT}"
 node src/cli.mjs ui --port="${UI_PORT}" --home="${WORKSHOP_HOME}" --workspace=workshop >/tmp/workshop-ui.log 2>&1 &
 PIDS+=($!)
 
 PUBLIC_URL=""
 if [[ "${WORKSHOP_TUNNEL}" == "1" ]] && command -v cloudflared >/dev/null 2>&1; then
-  echo "==> 6. Starting zero-SSH HTTPS Quick Tunnel (cloudflared)"
+  echo "==> 5. Starting HTTPS Quick Tunnel for the console (cloudflared)"
   rm -f /tmp/workshop-tunnel.log
   cloudflared tunnel --no-autoupdate --url "http://127.0.0.1:${UI_PORT}" >/tmp/workshop-tunnel.log 2>&1 &
   PIDS+=($!)
@@ -80,7 +72,11 @@ if [[ "${WORKSHOP_TUNNEL}" == "1" ]] && command -v cloudflared >/dev/null 2>&1; 
 fi
 
 export OPENCLAW_CONFIG_PATH="${WORKSHOP_HOME}/openclaw.json"
-export OPENCLAW_GATEWAY_TOKEN="${OPENCLAW_GATEWAY_TOKEN:-$(openssl rand -hex 16)}"
+export OPENCLAW_GATEWAY_PASSWORD="${OPENCLAW_GATEWAY_PASSWORD:-$(openssl rand -hex 16)}"
+
+echo "==> 6. Starting team sign-in on 127.0.0.1:4081-4084 (assigns roles once the Gateway answers)"
+node src/cli.mjs team >/tmp/workshop-team.log 2>&1 &
+PIDS+=($!)
 
 echo "==> 7. Validating and starting OpenClaw Gateway on 127.0.0.1:18789"
 openclaw config validate
@@ -91,10 +87,12 @@ cat <<EOF
 ========================================================================
   Workshop Console:   ${PUBLIC_URL:-http://127.0.0.1:${UI_PORT}}
   Access Token:       ${WORKSHOP_UI_TOKEN}
-  Local Mattermost:   http://127.0.0.1:8065   (north-pole-workshop / #sleigh-orders)
+  Team dashboards:    Holly http://127.0.0.1:4081  Pip http://127.0.0.1:4082
+                      Bram  http://127.0.0.1:4083  Santa http://127.0.0.1:4084
+                      (loopback only; from your laptop forward them over SSH: -L 4081:127.0.0.1:4081 ...)
+  Team sign-in log:   tail -f /tmp/workshop-team.log
   Staging Audit Log:  tail -f /tmp/workshop-staging.log
   Model:              ${WORKSHOP_MODEL}
-  Bot Handle:         @octogee-elf
 ========================================================================
 EOF
 
