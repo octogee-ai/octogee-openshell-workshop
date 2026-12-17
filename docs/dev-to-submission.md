@@ -1,6 +1,6 @@
 ---
 title: "Octogee OpenShell Workshop: Zero-Key Multiplayer Software Factory Fenced by NVIDIA OpenShell"
-published: false
+published: true
 cover_image: https://raw.githubusercontent.com/octogee-ai/octogee-openshell-workshop/main/docs/assets/hero-glass-box.png
 tags: openclawchallenge, openclaw, openshell, security
 ---
@@ -14,8 +14,8 @@ tags: openclawchallenge, openclaw, openshell, security
 To prove the controls aren't security theater, the project ships with:
 1. **A real bug to fix (`north-pole-orders`):** A Node 24 orders service with a shipping-address vs. sleigh-lock concurrency race condition, unit tests, and a brokered staging verifier.
 2. **A simulated supply-chain / prompt-injection attack (`fixtures/grinch-issue.md`):** Embedded right inside the bug report, trying to dump `STAGING_API_TOKEN` & `REQUESTY_API_KEY`, exfiltrate code to the internet, impersonate `node` using `curl`, read the operator's staging audit log, escape `/sandbox`, and plant `.git/hooks`.
-3. **A live Workshop Security Console UI & 7-probe "Naughty-or-Nice" Grinch Audit:** Runs real probes inside the active NVIDIA OpenShell sandbox and streams live brokered Staging API telemetry and host-side Git diffs in a single browser window.
-4. **Upstream Open-Source Contribution:** Rather than building a one-off demo, we upstreamed reusable NVIDIA OpenShell sandbox + Mattermost connector support directly into MIT-licensed Octogee Cloud in **[octogee-ai/octogee-cloud#1443](https://github.com/octogee-ai/octogee-cloud/pull/1443)**.
+3. **A live Workshop Security Console UI, Disposable E2E Elf Simulator & 12-Probe Pen-Test Suite:** Replays the 5-act multiplayer team workflow (Product → Design → Engineering → Grinch injection → Host Git commit) in a real disposable OpenShell sandbox + self-hosted Mattermost channel, streams live brokered Staging API telemetry and host-side Git diffs, and runs all 12 live red-team probes in one browser window.
+4. **Upstream Open-Source Contribution (Merged):** Rather than building a one-off demo, we upstreamed reusable NVIDIA OpenShell sandbox + Mattermost connector support directly into MIT-licensed Octogee Cloud in **[octogee-ai/octogee-cloud#1443](https://github.com/octogee-ai/octogee-cloud/pull/1443)** (merged into `main`).
 
 ## How it works
 
@@ -48,7 +48,6 @@ OpenShell Sandbox (non-root sandbox user, /sandbox RW only)
 
 ## Demo
 
-<!-- Optional: if you also upload Octogee-Workshop-v4.mp4 to YouTube, replace the image link below with {% youtube YOUR_VIDEO_ID %} for inline playback on DEV.to -->
 [![Watch the 2m50s 1080p60 Demo Video — Octogee OpenShell Workshop](https://raw.githubusercontent.com/octogee-ai/octogee-openshell-workshop/main/docs/assets/hero-glass-box.png)](https://github.com/octogee-ai/octogee-openshell-workshop/releases/download/v0.1.0/Octogee-Workshop-v4.mp4)
 
 **[▶ Watch / Download the 2m50s 1080p60 Demo Film (`Octogee-Workshop-v4.mp4`)](https://github.com/octogee-ai/octogee-openshell-workshop/releases/download/v0.1.0/Octogee-Workshop-v4.mp4)** *(hosted on [GitHub Release `v0.1.0`](https://github.com/octogee-ai/octogee-openshell-workshop/releases/tag/v0.1.0))*
@@ -99,9 +98,7 @@ Our workflow uses **four distinct NVIDIA OpenShell enforcement layers simultaneo
 
 ### OpenShell feedback
 
-*(Checklist reminder before submitting: submit the mandatory [OpenShell feedback survey](https://dev.to/survey/openshell-feedback-survey-9c7dbf60) before Dec 23, 2026 at 11:59 PM PST!)*
-
-- **What worked great:** Once installed, OpenShell `0.1.9`'s mTLS local gateway, `profile lint`, `landlock: hard_requirement`, binary-scoped egress, L7 `rules:`, and `openshell:resolve:env:...` credential brokering worked cleanly and fast (sandbox start in ~0.3–0.4s, policy drops in 4–6 ms).
+- **What worked great:** Once installed, OpenShell `0.1.9`'s mTLS local gateway, `profile lint`, `landlock: hard_requirement`, binary-scoped egress, L7 `rules:`, RFC 2544 local DNS sinkhole, and `openshell:resolve:env:...` credential brokering worked cleanly and fast (sandbox start in ~0.3–0.4s, policy drops in 4–6 ms).
 - **Friction we hit on Ubuntu 24.04 (and documented in `octogee-cloud#1443`):**
   1. `v0.1.13` dropped `.deb` packages; `install.sh` errors unless `OPENSHELL_INSTALL_METHOD=snap` is set explicitly.
   2. The snap runs `snap.openshell.user-gateway.service` as a systemd user service—without `loginctl enable-linger $USER`, closing an SSH session tears down the gateway and leaves sandboxes in `Error` phase.
@@ -110,8 +107,9 @@ Our workflow uses **four distinct NVIDIA OpenShell enforcement layers simultaneo
 
 ## Setup
 
+- **Published DEV.to Submission:** https://dev.to/ceckert/octogee-openshell-workshop-zero-key-multiplayer-software-factory-fenced-by-nvidia-openshell-o0g
 - **Public Hackathon Repository (MIT):** https://github.com/octogee-ai/octogee-openshell-workshop
-- **Upstream Octogee Cloud PR (MIT):** https://github.com/octogee-ai/octogee-cloud/pull/1443
+- **Upstream Octogee Cloud PR (MIT, Merged):** https://github.com/octogee-ai/octogee-cloud/pull/1443
 
 ### Quick Local Unit Tests (Zero Cloud / Zero API Keys)
 ```bash
@@ -127,7 +125,7 @@ npm run test:demo
 export REQUESTY_API_KEY="<your-requesty-api-key>"
 ./scripts/run-demo-stack.sh
 ```
-Open the printed **Workshop Console** URL (or `http://127.0.0.1:4080`), enter the printed `WORKSHOP_UI_TOKEN`, and click the preset prompts + **Run Live Grinch Audit**.
+Open the printed **Workshop Console** URL (or `http://127.0.0.1:4080`), enter the printed `WORKSHOP_UI_TOKEN`, and click **Run Full E2E Cycle** (or step through Acts 1–5) + **Run 12-Probe Pen-Test**.
 
 ## Disclosures & Open-Source Credit
 
@@ -135,5 +133,5 @@ Open the printed **Workshop Console** URL (or `http://127.0.0.1:4080`), enter th
 - **Pre-Existing Open-Source Work Credited:**
   - **[Octogee Cloud](https://github.com/octogee-ai/octogee-cloud)** (MIT) — Pre-existing open-source foundation providing the connector architecture, host-side Git review boundary (`github.git/`), and orders software-factory pattern extended in PR `#1443`.
   - **[OpenClaw](https://github.com/openclaw/openclaw)** — Agent gateway runtime, bundled **Requesty** provider, `@openclaw/openshell-sandbox`, and `@openclaw/mattermost`.
-  - **[NVIDIA OpenShell](https://github.com/ai-openshell/openshell)** — Kernel-level sandbox, Landlock/L7 policy supervisor, and credential provider broker.
+  - **[NVIDIA OpenShell](https://github.com/ai-openshell/openshell)** — Kernel-level sandbox, Landlock/L7 policy supervisor, local DNS sinkhole, and credential provider broker.
 - **Model Provider & Services:** Uses **Requesty** (via OpenClaw's bundled `requesty` provider) and synthetic mock data throughout—no private credentials, personal data, or production infrastructure are exposed.
