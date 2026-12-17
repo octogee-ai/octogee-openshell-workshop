@@ -66,17 +66,31 @@ Follow `docs/demo-video-script.md` shot by shot. In short:
 
 ### Voice
 
-The first video's narration sounded synthetic. Use a more natural voice for this one.
+The narration is AI-generated. The goal is that Chris spends about five minutes on it: one pronunciation answer and one pick from three clips.
 
-- **Model:** ElevenLabs **Eleven v4**, the full model and not v4 Turbo. Turbo trades quality for low latency, which a pre-rendered narration does not need. Model names move quickly; confirm the current flagship on ElevenLabs' model page before rendering.
-- **Fallback with no new account:** OpenAI `gpt-4o-mini-tts` with an `instructions` prompt such as "Warm, unhurried, like an engineer explaining something to a colleague. No announcer tone."
-- **Voice:** a stock library voice licensed for commercial use. Conversational and warm, not a trailer or newsreader voice. Do not clone a real person's voice.
-- **Audition first.** Render shot 1 and shot 6 in three voices and send Chris the clips. He picks. Do not render the rest before that.
-- **Render per shot,** one file per row of the shot list, so a line can be redone without re-rendering the rest. Keep the same voice and settings across all shots.
-- **Write for the ear.** The draft lines are short on purpose. Keep them that way. Spell names the way they should be said if the model stumbles, and ask Chris how "Octogee" is pronounced before the audition.
-- **Pace and level:** around 150 words a minute. Leave half a second of silence at each cut. Normalise the final mix to about -14 LUFS with peaks under -1 dBTP.
-- **Account and key:** ElevenLabs is a paid service. Chris supplies the account and exports the key himself. No agent creates the account or handles the key.
-- Chris recording the narration himself is also a good answer and needs no model.
+**The words.** The first video's narration was too technical. The lines in `docs/demo-video-script.md` are written in plain spoken language, with the rules above them. Use those lines. Do not add technical terms back in, and do not write new narration from the README or the post.
+
+**The model.** ElevenLabs **Eleven v4**, the full model and not v4 Turbo, through OpenRouter's speech endpoint (`POST /api/v1/audio/speech`, model `elevenlabs/eleven-v4`). An OpenRouter key is already on Chris's host, so no ElevenLabs account is needed. The listed price is $80 per million characters; the whole script with auditions is well under a dollar.
+
+- Use the key from the environment (`OPENROUTER_API_KEY`). Never print it, log it or write it to a file. If it is not exported where you are working, ask Chris to export it.
+- List voices and accepted settings with `GET /api/v1/audio/speech/models` before choosing. Model slugs change; confirm this one is still listed.
+- OpenClaw can also do the rendering: it accepts OpenRouter as a text-to-speech provider (`openclaw infer tts providers` lists what the host has). If that works first time, use it and say "narrated through OpenClaw" in the post. If it costs more than a few minutes, call the endpoint directly.
+- Fallback if Eleven v4 is unavailable: OpenAI `gpt-4o-mini-tts` with the instruction "Warm, unhurried, like an engineer telling a colleague what happened. No announcer tone."
+
+**The voice.** A stock library voice licensed for commercial use. Conversational and warm. Not a trailer voice, not a newsreader. Do not clone a real person's voice.
+
+**The steps.**
+
+1. Ask Chris one thing: how "Octogee" is said. Spell it that way in the text sent to the model if it stumbles.
+2. Audition. Render shot 1 and shot 6 in three voices. Send Chris the six clips. He picks one voice. Do not render the rest before that.
+3. Render one file per shot in the chosen voice, with the same settings throughout.
+4. Check your own work before sending anything back:
+   - Transcribe each clip with a speech-to-text model and compare it with the script. Any wrong, dropped or mangled word means render that shot again.
+   - Each clip must fit its shot's time window with half a second to spare. If it runs long, trim the line; do not speed up the audio.
+   - Around 150 words a minute. Final mix at about -14 LUFS, peaks under -1 dBTP.
+5. Send Chris the finished cut, not the clips.
+
+Chris recording the narration himself is the last resort, only if no voice passes the audition.
 
 ## Part 3: art
 
