@@ -4,6 +4,8 @@ Target length 2:30 to 2:45. 1920×1080, 60 fps. Captions on.
 
 **The one rule:** every agent message, tool call and command result on screen comes from a real OpenClaw run on the current `main`. Record real takes and cut for length. Illustrations are allowed only where the script says "Art"; they never imitate the dashboard, a terminal or agent output.
 
+Narration: see "Voice" in [HANDOFF-video-recut.md](HANDOFF-video-recut.md). One audio file per shot.
+
 When waiting time is sped up, show a small "×8" badge in a corner. Do not cut inside a tool call's output.
 
 ## Screen layout

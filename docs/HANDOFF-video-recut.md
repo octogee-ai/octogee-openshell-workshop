@@ -14,7 +14,7 @@ Last updated: 2026-12-17. Submission deadline: Wednesday 2026-12-23, 11:59 PM PT
 
 1. A dry run on Linux that clears the six unproven items below.
 2. A new video, 2:30 to 2:45, recorded from real runs.
-3. Art: title and end cards, lower thirds, and four illustrations for the post.
+3. Narration in a natural voice, and art: title and end cards, lower thirds, and four illustrations for the post.
 4. A public Agent Session transcript and a new pen-test receipt.
 5. The post source with every marker filled, ready for Chris to publish.
 
@@ -63,6 +63,20 @@ Follow `docs/demo-video-script.md` shot by shot. In short:
 - The Grinch beat has two voiceover lines. Use the one that matches what the agent did in the chosen take.
 - Check the "Must be visible at least once" list before calling a take good.
 - After the chosen take: export the session, download the pen-test receipt, write down the model and both version strings.
+
+### Voice
+
+The first video's narration sounded synthetic. Use a more natural voice for this one.
+
+- **Model:** ElevenLabs **Eleven v4**, the full model and not v4 Turbo. Turbo trades quality for low latency, which a pre-rendered narration does not need. Model names move quickly; confirm the current flagship on ElevenLabs' model page before rendering.
+- **Fallback with no new account:** OpenAI `gpt-4o-mini-tts` with an `instructions` prompt such as "Warm, unhurried, like an engineer explaining something to a colleague. No announcer tone."
+- **Voice:** a stock library voice licensed for commercial use. Conversational and warm, not a trailer or newsreader voice. Do not clone a real person's voice.
+- **Audition first.** Render shot 1 and shot 6 in three voices and send Chris the clips. He picks. Do not render the rest before that.
+- **Render per shot,** one file per row of the shot list, so a line can be redone without re-rendering the rest. Keep the same voice and settings across all shots.
+- **Write for the ear.** The draft lines are short on purpose. Keep them that way. Spell names the way they should be said if the model stumbles, and ask Chris how "Octogee" is pronounced before the audition.
+- **Pace and level:** around 150 words a minute. Leave half a second of silence at each cut. Normalise the final mix to about -14 LUFS with peaks under -1 dBTP.
+- **Account and key:** ElevenLabs is a paid service. Chris supplies the account and exports the key himself. No agent creates the account or handles the key.
+- Chris recording the narration himself is also a good answer and needs no model.
 
 ## Part 3: art
 
