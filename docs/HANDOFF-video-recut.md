@@ -66,7 +66,7 @@ Follow `docs/demo-video-script.md` shot by shot. In short:
 
 ### Voice
 
-The narration is AI-generated. The goal is that Chris spends about five minutes on it: one pronunciation answer and one pick from three clips.
+The narration is AI-generated. The goal is that Chris spends about five minutes on it: one pick from three voices.
 
 **The words.** The first video's narration was too technical. The lines in `docs/demo-video-script.md` are written in plain spoken language, with the rules above them. Use those lines. Do not add technical terms back in, and do not write new narration from the README or the post.
 
@@ -81,7 +81,7 @@ The narration is AI-generated. The goal is that Chris spends about five minutes 
 
 **The steps.**
 
-1. Ask Chris one thing: how "Octogee" is said. Spell it that way in the text sent to the model if it stumbles.
+1. Get "Octogee" right. It is three syllables said quickly as one word: "Oct", "o", then "gee" like the letter G. No pause between them. If the model stumbles, send it the spelling "Octojee" and keep the captions as "Octogee". Include the word in one audition line so Chris hears it.
 2. Audition. Render shot 1 and shot 6 in three voices. Send Chris the six clips. He picks one voice. Do not render the rest before that.
 3. Render one file per shot in the chosen voice, with the same settings throughout.
 4. Check your own work before sending anything back:

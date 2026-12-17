@@ -12,7 +12,7 @@ The first video's narration read like a spec sheet. This one is a person telling
 
 - **The screen carries the detail. The voice carries the story.** Commands, file names, status codes and policy terms are already on screen. Do not read them out.
 - **Words to keep out of the narration:** sandbox, Landlock, egress, policy, placeholder, token, broker, metadata, regression, binary, endpoint, config, version numbers, file names, command names, port numbers.
-- **Names to say:** OpenClaw, NVIDIA OpenShell, and the four teammates. "Octogee" once at most.
+- **Names to say:** OpenClaw, NVIDIA OpenShell, and the four teammates. "Octogee" once at most: three syllables said quickly as one word, "Oct", "o", then "gee" like the letter G.
 - **One picture for the security idea, used every time: a fence.** The agent works inside it. Things stop at it.
 - Short sentences. One idea each. Contractions are fine. No lists of three or more technical things.
 - If a line needs a term from the list above to make sense, rewrite the line.
