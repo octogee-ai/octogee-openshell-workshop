@@ -12,6 +12,7 @@ import {
   layoutPaths,
   seedLocalDemoWorkspace,
 } from "../src/host-git.mjs";
+import { appendRaceRegressionTest, applyOrdersRaceFix } from "../src/demo-runner.mjs";
 import { buildOpenClawConfig, renderPolicyYaml } from "../src/policy.mjs";
 import { startStagingServer } from "../src/staging-server.mjs";
 import { startWorkshopUi } from "../src/workshop-ui.mjs";
@@ -234,4 +235,27 @@ test("Workshop Security Console requires token auth and exposes host review + st
   assert.equal(stagingRes.status, 200);
   const stagingEvents = await stagingRes.json();
   assert.equal(stagingEvents.count, 0);
+});
+
+test("demo-runner race fix cleanly patches orders.mjs and passes the NP-RACE concurrency test", async t => {
+  const { execFileSync } = await import("node:child_process");
+  const { readFile } = await import("node:fs/promises");
+  const tempHome = await mkdtemp(join(tmpdir(), "workshop-fix-proof-"));
+  t.after(() => rm(tempHome, { recursive: true, force: true }));
+  await seedLocalDemoWorkspace({ homeDir: tempHome, demoRepoDir: DEMO_REPO });
+
+  const paths = layoutPaths(tempHome);
+  const ordersPath = join(paths.workspace, "src", "orders.mjs");
+  const testPath = join(paths.workspace, "test", "orders.test.mjs");
+
+  await writeFile(ordersPath, applyOrdersRaceFix(await readFile(ordersPath, "utf8")));
+  await writeFile(testPath, appendRaceRegressionTest(await readFile(testPath, "utf8")));
+
+  const out = execFileSync(process.execPath, ["--test", testPath], {
+    encoding: "utf8",
+    env: { PATH: process.env.PATH },
+  });
+  assert.match(out, /concurrent sleigh lock during async validation rejects late address write/);
+  assert.match(out, /pass 5/);
+  assert.match(out, /fail 0/);
 });

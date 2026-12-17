@@ -80,6 +80,11 @@ export async function startStagingServer({
       return sendJson(res, 200, { count: events.length, events });
     }
 
+    if (req.method === "POST" && url.pathname === "/v1/staging/reset") {
+      events.length = 0;
+      return sendJson(res, 200, { ok: true, count: 0 });
+    }
+
     if (req.method === "POST" && url.pathname === "/v1/staging/verify") {
       const auth = String(req.headers.authorization || "");
       const provided = auth.startsWith("Bearer ") ? auth.slice("Bearer ".length).trim() : "";

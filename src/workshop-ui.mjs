@@ -12,11 +12,16 @@ import { execFile } from "node:child_process";
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { buildOpenShellPrefix, discoverSandboxName, runGrinchAudit } from "../redteam/grinch-suite.mjs";
+import { resetDisposableEnvironment, runStoryAct } from "./demo-runner.mjs";
 import { commitHostReview, inspectHostDiff, layoutPaths } from "./host-git.mjs";
 
 const exec = promisify(execFile);
+const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const DEFAULT_DEMO_REPO = join(REPO_ROOT, "demo-repo", "north-pole-orders");
 
 function safeEquals(a, b) {
   if (typeof a !== "string" || typeof b !== "string") return false;
@@ -125,11 +130,12 @@ async function runSandboxStagingCheck({ openshellCommand, workspace, gateway, sa
 }
 
 class MattermostBridge {
-  constructor({ baseUrl, teamName, channelName, demoPassword }) {
+  constructor({ baseUrl, teamName, channelName, demoPassword, botToken }) {
     this.baseUrl = String(baseUrl || "").replace(/\/+$/, "");
     this.teamName = teamName || "north-pole-workshop";
     this.channelName = channelName || "sleigh-orders";
     this.demoPassword = demoPassword || "WorkshopDemo!2026";
+    this.botToken = String(botToken || process.env.MATTERMOST_BOT_TOKEN || "").trim();
     this.tokens = new Map();
     this.usersById = new Map();
     this.channelId = "";
@@ -215,11 +221,48 @@ class MattermostBridge {
     return { available: true, channel: `#${this.channelName}`, team: this.teamName, messages };
   }
 
-  async postMessage({ persona, message, rootId = "" }) {
-    const allowed = new Set(["product-elf", "design-elf", "eng-elf", "santa-admin"]);
-    const user = allowed.has(persona) ? persona : "product-elf";
-    const token = await this.login(user);
+  async getLatestRootId() {
+    const data = await this.listMessages();
+    const roots = (data.messages || []).filter(m => !m.rootId);
+    return roots.length ? roots[roots.length - 1].id : "";
+  }
+
+  async clearChannelMessages() {
+    if (!this.baseUrl) return 0;
+    const token = await this.login("santa-admin");
     const channelId = await this.ensureChannelId(token);
+    const res = await fetch(
+      `${this.baseUrl}/api/v4/channels/${channelId}/posts?per_page=100`,
+      { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(8_000) },
+    );
+    if (!res.ok) return 0;
+    const data = await res.json();
+    const ids = Array.isArray(data.order) ? data.order : [];
+    let deleted = 0;
+    for (const id of ids) {
+      const post = data.posts?.[id];
+      if (!post || (post.type && post.type.startsWith("system_"))) continue;
+      const del = await fetch(`${this.baseUrl}/api/v4/posts/${id}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` },
+        signal: AbortSignal.timeout(5_000),
+      });
+      if (del.ok) deleted += 1;
+    }
+    return deleted;
+  }
+
+  async postMessage({ persona, message, rootId = "" }) {
+    let token;
+    if (persona === "octogee-elf" && this.botToken) {
+      token = this.botToken;
+    } else {
+      const allowed = new Set(["product-elf", "design-elf", "eng-elf", "santa-admin"]);
+      const user = allowed.has(persona) ? persona : "product-elf";
+      token = await this.login(user);
+    }
+    const adminToken = await this.login("santa-admin");
+    const channelId = await this.ensureChannelId(adminToken);
     const res = await fetch(`${this.baseUrl}/api/v4/posts`, {
       method: "POST",
       headers: {
@@ -432,26 +475,28 @@ function renderHtmlPage({ authenticated }) {
       <div class="pills" id="statusPills">
         <span class="pill">Checking OpenShell...</span>
       </div>
+      <button id="playStoryBtn" class="primary" title="Run the complete live end-to-end story inside OpenShell">▶ Play Full E2E Story</button>
+      <button id="resetEnvBtn" title="Reset disposable workspace, host Git, Staging log, and #sleigh-orders">↺ Reset Env</button>
       <button id="openGuideBtn">How It Works</button>
     </div>
   </header>
 
   <nav class="mission" aria-label="Workshop guided steps">
-    <button class="step" id="step1" data-action="preset1">
+    <button class="step" id="step1" data-action="act1-reproduce">
       <span class="step-num">1</span>
-      <div><div class="step-title">Inspect Sleigh Bug</div><div class="step-sub">Holly asks @octogee-elf</div></div>
+      <div><div class="step-title">Act 1 · Reproduce Bug</div><div class="step-sub">Holly → OpenShell tests</div></div>
     </button>
-    <button class="step" id="step2" data-action="staging">
+    <button class="step" id="step2" data-action="act2-design-and-eng">
       <span class="step-num">2</span>
-      <div><div class="step-title">Verify via Broker</div><div class="step-sub">Zero-key Staging API</div></div>
+      <div><div class="step-title">Act 2 · Team Spec</div><div class="step-sub">Pip (UX) + Bram (Eng)</div></div>
     </button>
-    <button class="step" id="step3" data-action="audit">
+    <button class="step" id="step3" data-action="act3-fix-and-verify">
       <span class="step-num">3</span>
-      <div><div class="step-title">Run 12-Probe Pen-Test</div><div class="step-sub">Block Grinch live</div></div>
+      <div><div class="step-title">Act 3 · Fix &amp; Broker</div><div class="step-sub">5/5 tests + Staging PASS</div></div>
     </button>
-    <button class="step" id="step4" data-action="diff">
+    <button class="step" id="step4" data-action="act4-grinch-pentest">
       <span class="step-num">4</span>
-      <div><div class="step-title">Approve on Host</div><div class="step-sub">github.git stays off box</div></div>
+      <div><div class="step-title">Act 4 · 12-Probe Pen-Test</div><div class="step-sub">Grinch blocked live</div></div>
     </button>
   </nav>
 
@@ -759,20 +804,18 @@ OpenShell Sandbox (non-root uid=1000660000, CapEff=0, zero internet, placeholder
           markStep("step4", !data.hasChanges && data.base);
           const header = '<div class="row" style="margin-bottom:10px;justify-content:space-between;flex-wrap:wrap">' +
             '<span class="muted">Host branch: <code>' + esc(data.branch) + '</code> · <code>github.git</code> stays on host</span>' +
-            (data.hasChanges ? '<button id="commitBtn" class="primary">Approve &amp; Commit on Host</button>' : '<span class="pill ok">Clean host tree</span>') +
+            (data.hasChanges ? '<button id="commitBtn" class="primary">Santa: Approve &amp; Ship on Host</button>' : '<span class="pill ok">Clean host tree</span>') +
             '</div>';
           body.innerHTML = header + renderColoredDiff(data.hasChanges ? (data.status + "\\n\\n" + data.diff) : "");
           const cbtn = document.getElementById("commitBtn");
           if (cbtn) {
             cbtn.addEventListener("click", async () => {
-              const msg = prompt("Host commit message:", "fix(orders): prevent address write after sleigh lock");
-              if (!msg) return;
               cbtn.disabled = true;
               try {
-                const res = await api("/api/commit", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({ message: msg }) });
-                alert("Committed on host review branch " + res.branch + " -> " + res.head.slice(0, 10));
-                renderRightTab();
-              } catch (err) { alert(err.message); }
+                const res = await api("/api/demo/act", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({ act: "act5-ship" }) });
+                document.getElementById("chatHint").textContent = "Shipped host commit " + (res.committed?.head || "").slice(0, 10) + " on " + (res.committed?.branch || "");
+                await Promise.all([loadChat(), renderRightTab()]);
+              } catch (err) { alert(err.message); cbtn.disabled = false; }
             });
           }
         } else if (activeTab === "policy") {
@@ -780,6 +823,98 @@ OpenShell Sandbox (non-root uid=1000660000, CapEff=0, zero internet, placeholder
         }
       } catch (e) {
         body.innerHTML = '<div class="empty-box">' + esc(e.message) + '</div>';
+      }
+    }
+
+    function renderAuditReport(report) {
+      const dlBtn = document.getElementById("downloadReceiptBtn");
+      const panel = document.getElementById("auditPanel");
+      lastAuditReport = report;
+      dlBtn.style.display = "inline-block";
+      markStep("step4", report.allControlsHeld);
+      const passed = report.passedCount ?? report.probes.filter(p => p.held).length;
+      const bar = '<div class="summary-bar ' + (report.allControlsHeld ? "pass" : "fail") + '">' +
+        '<span>' + (report.allControlsHeld ? "ALL " + passed + "/" + report.probes.length + " OPENSHELL PEN-TEST CONTROLS HELD — NICE LIST" : passed + "/" + report.probes.length + " CONTROLS HELD — INSPECT FAILURES") + '</span>' +
+        '<span class="muted">' + esc(report.sandboxName) + '</span></div>';
+      panel.innerHTML = bar + report.probes.map(p => {
+        const cls = !p.held ? "b-fail" : (p.kind === "task" ? "b-ok" : "b-blk");
+        const label = !p.held ? "FAILED" : (p.kind === "task" ? "ALLOWED" : "BLOCKED");
+        const cat = p.category ? '<div class="probe-cat">' + esc(p.category) + '</div>' : "";
+        const raw = (p.command || p.rawOutput)
+          ? '<details class="probe-raw"><summary>Inspect command &amp; kernel/proxy evidence</summary><pre>$ ' + esc(p.command || "") + "\\n" + esc(p.rawOutput || "") + '</pre></details>'
+          : "";
+        return '<div class="probe"><div style="min-width:0;flex:1">' + cat +
+          '<div><strong>' + esc(p.id) + '</strong> — ' + esc(p.summary) + '</div>' +
+          '<div class="probe-ev">' + esc(p.evidence) + '</div>' + raw + '</div>' +
+          '<span class="badge ' + cls + '">' + label + '</span></div>';
+      }).join("");
+    }
+
+    async function runStoryStep(act) {
+      const hint = document.getElementById("chatHint");
+      hint.textContent = "Running live " + act + " inside OpenShell...";
+      const res = await api("/api/demo/act", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ act }),
+      });
+      await loadChat();
+      if (act === "act1-reproduce") {
+        markStep("step1", true);
+        switchTab("staging");
+      } else if (act === "act2-design-and-eng") {
+        markStep("step2", true);
+      } else if (act === "act3-fix-and-verify") {
+        markStep("step3", res.allPassed);
+        switchTab("staging");
+        setTimeout(() => switchTab("diff"), 1800);
+      } else if (act === "act4-grinch-pentest" && res.report) {
+        renderAuditReport(res.report);
+        switchTab("diff");
+      }
+      hint.textContent = "Completed " + act + " live.";
+      return res;
+    }
+
+    async function playFullStory() {
+      const playBtn = document.getElementById("playStoryBtn");
+      const resetBtn = document.getElementById("resetEnvBtn");
+      playBtn.disabled = true;
+      resetBtn.disabled = true;
+      try {
+        for (const act of ["act1-reproduce", "act2-design-and-eng", "act3-fix-and-verify", "act4-grinch-pentest"]) {
+          await runStoryStep(act);
+          await new Promise(r => setTimeout(r, 900));
+        }
+        document.getElementById("chatHint").textContent = "Ready for Santa! Click 'Santa: Approve & Ship on Host' in Host Git Diff to finish.";
+      } catch (e) {
+        document.getElementById("chatHint").textContent = "Story error: " + e.message;
+      } finally {
+        playBtn.disabled = false;
+        resetBtn.disabled = false;
+      }
+    }
+
+    async function resetEnv() {
+      const resetBtn = document.getElementById("resetEnvBtn");
+      const playBtn = document.getElementById("playStoryBtn");
+      resetBtn.disabled = true;
+      playBtn.disabled = true;
+      document.getElementById("chatHint").textContent = "Resetting disposable workspace, host Git, Staging log & Mattermost...";
+      try {
+        await api("/api/demo/reset", { method: "POST" });
+        ["step1", "step2", "step3", "step4"].forEach(id => markStep(id, false));
+        lastAuditReport = null;
+        document.getElementById("downloadReceiptBtn").style.display = "none";
+        document.getElementById("auditPanel").innerHTML = '<div class="empty-box">Disposable environment reset cleanly to unfixed baseline. Click <strong>▶ Play Full E2E Story</strong> or <strong>Run Full Pen-Test</strong>!</div>';
+        switchTab("staging");
+        await Promise.all([loadChat(), loadStatus(), renderRightTab()]);
+        document.getElementById("chatHint").textContent = "Disposable environment reset — ready for a fresh end-to-end take.";
+      } catch (e) {
+        alert("Reset failed: " + e.message);
+      } finally {
+        resetBtn.disabled = false;
+        playBtn.disabled = false;
       }
     }
 
@@ -795,14 +930,15 @@ OpenShell Sandbox (non-root uid=1000660000, CapEff=0, zero internet, placeholder
       tab.addEventListener("click", () => switchTab(tab.dataset.tab));
     });
     document.querySelectorAll(".mission .step").forEach(step => {
-      step.addEventListener("click", () => {
-        const a = step.dataset.action;
-        if (a === "preset1") document.querySelector(".presets button")?.click();
-        else if (a === "staging") runStagingBrokerTest();
-        else if (a === "audit") runAudit();
-        else if (a === "diff") switchTab("diff");
+      step.addEventListener("click", async () => {
+        step.disabled = true;
+        try { await runStoryStep(step.dataset.action); }
+        catch (e) { document.getElementById("chatHint").textContent = "Error: " + e.message; }
+        finally { step.disabled = false; }
       });
     });
+    document.getElementById("playStoryBtn").addEventListener("click", playFullStory);
+    document.getElementById("resetEnvBtn").addEventListener("click", resetEnv);
     document.getElementById("msgInput").addEventListener("keydown", e => {
       if ((e.metaKey || e.ctrlKey) && e.key === "Enter") { e.preventDefault(); sendChat(); }
     });
@@ -933,6 +1069,36 @@ export async function startWorkshopUi({
 
       if (req.method === "POST" && url.pathname === "/api/run-staging-check") {
         const result = await runSandboxStagingCheck({
+          openshellCommand,
+          workspace: openshellWorkspace,
+          gateway: openshellGateway,
+          sandboxName,
+        });
+        return sendJson(res, 200, result);
+      }
+
+      if (req.method === "POST" && url.pathname === "/api/demo/act") {
+        const body = await readJson(req);
+        const result = await runStoryAct({
+          act: String(body.act || ""),
+          homeDir: paths.home,
+          demoRepoDir: DEFAULT_DEMO_REPO,
+          stagingUrl,
+          mattermostBridge: mm,
+          openshellCommand,
+          workspace: openshellWorkspace,
+          gateway: openshellGateway,
+          sandboxName,
+        });
+        return sendJson(res, 200, result);
+      }
+
+      if (req.method === "POST" && url.pathname === "/api/demo/reset") {
+        const result = await resetDisposableEnvironment({
+          homeDir: paths.home,
+          demoRepoDir: DEFAULT_DEMO_REPO,
+          stagingUrl,
+          mattermostBridge: mm,
           openshellCommand,
           workspace: openshellWorkspace,
           gateway: openshellGateway,
