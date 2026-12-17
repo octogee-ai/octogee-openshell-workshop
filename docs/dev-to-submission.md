@@ -1,7 +1,7 @@
 ---
 title: "Octogee OpenShell Workshop: Zero-Key Multiplayer Software Factory Fenced by NVIDIA OpenShell"
 published: true
-cover_image: https://raw.githubusercontent.com/octogee-ai/octogee-openshell-workshop/main/docs/assets/hero-glass-box.png
+cover_image: https://raw.githubusercontent.com/octogee-ai/octogee-openshell-workshop/main/docs/assets/banner-elves-octo-santa-1000x420.png
 tags: openclawchallenge, openclaw, openshell, security
 ---
 
@@ -18,6 +18,8 @@ To prove the controls aren't security theater, the project ships with:
 4. **Upstream Open-Source Contribution (Merged):** Rather than building a one-off demo, we upstreamed reusable NVIDIA OpenShell sandbox + Mattermost connector support directly into MIT-licensed Octogee Cloud in **[octogee-ai/octogee-cloud#1443](https://github.com/octogee-ai/octogee-cloud/pull/1443)** (merged into `main`).
 
 ## How it works
+
+![Octogee OpenShell Workshop Architecture — Elves, Octo, Santa, and NVIDIA OpenShell](https://raw.githubusercontent.com/octogee-ai/octogee-openshell-workshop/main/docs/assets/architecture-elves-octo-santa.png)
 
 ```text
 Multiplayer Team (Mattermost #sleigh-orders / Workshop Console UI)

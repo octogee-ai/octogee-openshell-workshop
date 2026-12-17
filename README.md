@@ -7,7 +7,7 @@
 
 **Zero-Key Multiplayer Software Factory — powered by OpenClaw + Requesty and fenced by NVIDIA OpenShell.**
 
-[![Watch the 2m50s 1080p60 Demo Film on YouTube](docs/assets/hero-glass-box.png)](https://youtu.be/pNUcwhFbn10)
+[![Watch the 2m50s 1080p60 Demo Film on YouTube](docs/assets/architecture-elves-octo-santa.png)](https://youtu.be/pNUcwhFbn10)
 
 > **[▶ Watch the 2m50s Demo Film on YouTube (1080p60)](https://youtu.be/pNUcwhFbn10)** · **[DEV.to Submission](https://dev.to/ceckert/octogee-openshell-workshop-zero-key-multiplayer-software-factory-fenced-by-nvidia-openshell-o0g)** · **[Release `v0.1.0`](https://github.com/octogee-ai/octogee-openshell-workshop/releases/tag/v0.1.0)** · **[Live 12/12 Pen-Test JSON Receipt](docs/live-pentest-receipt-2026-12-16.json)**
 
