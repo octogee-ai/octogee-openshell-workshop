@@ -48,9 +48,9 @@ OpenShell Sandbox (non-root sandbox user, /sandbox RW only)
 
 ## Demo
 
-[![Watch the 2m50s 1080p60 Demo Video — Octogee OpenShell Workshop](https://raw.githubusercontent.com/octogee-ai/octogee-openshell-workshop/main/docs/assets/hero-glass-box.png)](https://github.com/octogee-ai/octogee-openshell-workshop/releases/download/v0.1.0/Octogee-Workshop-v4.mp4)
+{% youtube pNUcwhFbn10 %}
 
-**[▶ Watch / Download the 2m50s 1080p60 Demo Film (`Octogee-Workshop-v4.mp4`)](https://github.com/octogee-ai/octogee-openshell-workshop/releases/download/v0.1.0/Octogee-Workshop-v4.mp4)** *(hosted on [GitHub Release `v0.1.0`](https://github.com/octogee-ai/octogee-openshell-workshop/releases/tag/v0.1.0))*
+**[▶ Watch on YouTube (2m50s 1080p60)](https://youtu.be/pNUcwhFbn10)** *(full archival `.mp4` also attached on [GitHub Release `v0.1.0`](https://github.com/octogee-ai/octogee-openshell-workshop/releases/tag/v0.1.0))*
 
 ### Live 12-Probe Pen-Test Output (Ubuntu 24.04, Linux 7.0 Landlock, OpenShell `0.1.9`, OpenClaw `2026.12.13`)
 

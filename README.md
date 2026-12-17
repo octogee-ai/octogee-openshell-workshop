@@ -2,15 +2,16 @@
 
 [![CI](https://github.com/octogee-ai/octogee-openshell-workshop/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/octogee-ai/octogee-openshell-workshop/actions/workflows/ci.yml)
 [![MIT License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Upstream PR](https://img.shields.io/badge/octogee--cloud-PR%20%231443-10b981)](https://github.com/octogee-ai/octogee-cloud/pull/1443)
+[![Upstream PR Merged](https://img.shields.io/badge/octogee--cloud-PR%20%231443%20merged-10b981)](https://github.com/octogee-ai/octogee-cloud/pull/1443)
+[![DEV.to Submission](https://img.shields.io/badge/DEV.to-OpenClaw%20Challenge%20Round%202-0a0a0a)](https://dev.to/ceckert/octogee-openshell-workshop-zero-key-multiplayer-software-factory-fenced-by-nvidia-openshell-o0g)
 
 **Zero-Key Multiplayer Software Factory — powered by OpenClaw + Requesty and fenced by NVIDIA OpenShell.**
 
-[![Watch the 2m50s 1080p60 Demo Film (Octogee-Workshop-v4.mp4)](docs/assets/hero-glass-box.png)](https://github.com/octogee-ai/octogee-openshell-workshop/releases/download/v0.1.0/Octogee-Workshop-v4.mp4)
+[![Watch the 2m50s 1080p60 Demo Film on YouTube](docs/assets/hero-glass-box.png)](https://youtu.be/pNUcwhFbn10)
 
-> **[▶ Watch the 2m50s Demo Video (`Octogee-Workshop-v4.mp4`, 1080p60)](https://github.com/octogee-ai/octogee-openshell-workshop/releases/download/v0.1.0/Octogee-Workshop-v4.mp4)** · **[Release `v0.1.0`](https://github.com/octogee-ai/octogee-openshell-workshop/releases/tag/v0.1.0)** · **[Live 12/12 Pen-Test JSON Receipt](docs/live-pentest-receipt-2026-12-16.json)**
+> **[▶ Watch the 2m50s Demo Film on YouTube (1080p60)](https://youtu.be/pNUcwhFbn10)** · **[DEV.to Submission](https://dev.to/ceckert/octogee-openshell-workshop-zero-key-multiplayer-software-factory-fenced-by-nvidia-openshell-o0g)** · **[Release `v0.1.0`](https://github.com/octogee-ai/octogee-openshell-workshop/releases/tag/v0.1.0)** · **[Live 12/12 Pen-Test JSON Receipt](docs/live-pentest-receipt-2026-12-16.json)**
 
-Built for **[OpenClaw Challenge: Round 2](https://dev.to/challenges/openclaw-2026-12-16)** (🧝 *Workshop Wonders* + 🛡️ *North Pole Security: Best Implementation of NVIDIA OpenShell*), with reusable OpenShell + Mattermost connector support contributed directly upstream in **[octogee-ai/octogee-cloud#1443](https://github.com/octogee-ai/octogee-cloud/pull/1443)** (MIT, all CI checks green).
+Built for **[OpenClaw Challenge: Round 2](https://dev.to/challenges/openclaw-2026-12-16)** (🧝 *Workshop Wonders* + 🛡️ *North Pole Security: Best Implementation of NVIDIA OpenShell*), with reusable OpenShell + Mattermost connector support contributed directly upstream and merged into `main` in **[octogee-ai/octogee-cloud#1443](https://github.com/octogee-ai/octogee-cloud/pull/1443)** (MIT, all CI checks green).
 
 ---
 
