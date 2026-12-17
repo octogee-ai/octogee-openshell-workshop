@@ -2,6 +2,7 @@
 // dashboard (--mode=dashboard, the default), a single-owner Control UI (--mode=local),
 // and optional Mattermost (--mode=mattermost) or Slack Socket Mode (--mode=slack) channels.
 
+import { readFileSync } from "node:fs";
 import { APPROVER_ROLE, DEFAULT_ROLE, IDENTITY_HEADER, TEAM, teamOrigins } from "./team-proxy.mjs";
 
 const SAFE_IDENTIFIER = /^[a-z0-9][a-z0-9-]{0,18}$/;
@@ -206,6 +207,12 @@ export function buildOpenClawConfig({
 
   if (mode === "dashboard") {
     Object.assign(config.gateway, teamGateway(team));
+    // Keep bootstrap files and the avatar out of the reviewed orders workspace.
+    config.agents.defaults.skipBootstrap = true;
+    const photo = readFileSync(new URL("../docs/assets/avatars/octo.jpg", import.meta.url));
+    config.agents.entries = { main: {
+      identity: { name: "Octo", avatar: `data:image/jpeg;base64,${photo.toString("base64")}` },
+    } };
   }
 
   if (mode === "mattermost") {

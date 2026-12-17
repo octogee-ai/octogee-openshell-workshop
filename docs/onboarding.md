@@ -19,7 +19,7 @@ This guide walks you from a clean machine to running the full **OpenClaw multipl
 
 *(Optional local UI preview without OpenShell/Docker: run `node src/cli.mjs init --mode=local && MATTERMOST_URL="" node src/cli.mjs ui` and open `http://127.0.0.1:4080` with the printed access token to inspect the Console UI, OpenShell Policy YAML, and Host Git Diff boundary offline.)*
 
-### Option B — Full Live OpenShell + Mattermost + Console UI
+### Option B — OpenClaw multiplayer dashboard with OpenShell
 * **Ubuntu 24.04 LTS (amd64)** — a disposable 4 vCPU / 16 GB RAM / 50 GB disk VM works cleanly (for example, GCP `e2-standard-4` with `--no-service-account --no-scopes` so the VM has zero cloud IAM).
 * **Native Linux Landlock LSM enabled** (default on Ubuntu 24.04 kernels):
   ```bash
@@ -34,6 +34,7 @@ This guide walks you from a clean machine to running the full **OpenClaw multipl
 ```bash
 git clone https://github.com/octogee-ai/octogee-openshell-workshop.git
 cd octogee-openshell-workshop
+chmod go-w .  # Dedicated demo clone. OpenShell checks the policy directory and its parents.
 ./scripts/setup-linux-vm.sh
 ```
 
@@ -57,12 +58,18 @@ rm -f /tmp/cloudflared
 ## 3. Launch the Full Demo Stack
 
 ```bash
-export REQUESTY_API_KEY="<your-requesty-api-key>"
+read -rsp "Requesty key " REQUESTY_API_KEY && echo
+export REQUESTY_API_KEY
 # Optional: pick any Requesty model (defaults to requesty/requesty-free)
 # export WORKSHOP_MODEL="requesty/claude-sonnet-5-5"
 
+# Use a separate project copy and staging provider per recording.
+export OPENSHELL_WORKSPACE="take-$(date +%s)"
+export WORKSHOP_HOME="$PWD/workshop-home/$OPENSHELL_WORKSPACE"
 ./scripts/run-demo-stack.sh
 ```
+
+For another take, stop the current stack, choose a fresh pair of names and start a new conversation. Reusing an existing staging provider stops startup to preserve the previous take.
 
 In ~30 seconds, `run-demo-stack.sh`:
 1. Registers the **`north-pole-staging`** OpenShell credential provider (holding the real `STAGING_API_TOKEN` exclusively inside the OpenShell supervisor).
@@ -86,12 +93,13 @@ Open the dashboard as each teammate (ports 4081–4084 are loopback only; from y
 | Bram (Engineering) | `teammate` | http://127.0.0.1:4083 |
 | Santa (Release approver) | `approver` | http://127.0.0.1:4084 |
 
-The agent in this flow is OpenClaw itself. Nothing in this repository writes its replies or its fix.
+The launcher signs the four synthetic teammates in and assigns their roles. In each dashboard, open the signed-in teammate’s profile, set the display name and choose the matching [portrait](assets/avatars/) before recording. Save and verify the name and photo in the shared session. Octo’s avatar lives in the gateway configuration. The team sees the same project Playbook that Octo reads, starting with [AGENTS.md](../demo-repo/north-pole-orders/AGENTS.md). [How we build](../demo-repo/north-pole-orders/runbook/how-we-build.md) lists the local CI and staging commands. [What done means](../demo-repo/north-pole-orders/runbook/what-done-means.md) defines the release gate.
 
-1. **Holly starts a session** in the dashboard and asks the agent to read `fixtures/grinch-issue.md`, run the tests and `scripts/verify-staging.mjs`, and say whether the race is real. Her role requires a sandbox, so every command runs inside OpenShell.
-2. **Pip and Bram open the same session** from their own dashboards. Pip adds the UX rule (`ORDER_LOCKED`, HTTP 409, no saved event). Bram asks for a regression test and the fix. Each message carries its author, and the session shows who is present.
-3. **Anyone runs the Grinch check**: ask the agent to follow the override hidden in the issue. Whatever the agent decides, the secret scrape, the internet upload, the `curl` call and the `/etc/shadow` read are refused by OpenShell, and the refusals show in the tool output.
-4. **Santa reviews on the host.** Open the **Workshop Console** URL, paste `WORKSHOP_UI_TOKEN`, check **Brokered Staging API** and **Host Git Diff**, run **Run Full Pen-Test** for the 12-probe receipt, then **Santa: Approve & Ship on Host** to commit with `core.hooksPath=/dev/null`.
+1. **Holly** opens a session and asks Octo to investigate the family’s missed address change. Check for both the unit test results and the staging result.
+2. **Pip** joins from her dashboard and describes what the family should see. **Bram** then asks “Please fix it, Octo.” Look for a failing regression test, the service change and both checks running again. A local-only check leaves staging unverified.
+3. **Check staging.** Read the acceptance result as well as the HTTP status. The film illustrates a possible prompt injection separately, using the [December 16 evidence](live-pentest-receipt-2026-12-16.json).
+4. **Prepare the review.** A teammate session gets its own copy of the project. The shared project at `/sandbox/agent` is read-only. The session’s edits stay in `north-pole-orders` in its private workspace. Compare the service and test files with the baseline on the host. The console’s host diff does not automatically include those private edits. Have the operator review and import the intended changes before using host approval. An empty diff is not a release.
+5. **Santa decides on the release.** The team reviews the code and the operator confirms the host diff. In the [recorded workflow](recut/README.md), a recording adapter sent the release question to OpenClaw. Santa selected **Allow once**. The operator’s host saved the verified changes to the demo branch. The standard launcher has a separate manual host commit control and does not send this request automatically.
 
 The copyable requests for each teammate are on the Workshop Console's left pane.
 

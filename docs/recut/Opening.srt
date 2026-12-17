@@ -1,0 +1,35 @@
+1
+00:00:00,000 --> 00:00:01,530
+This is Bram.
+
+2
+00:00:01,530 --> 00:00:03,580
+Bram has one rule:
+
+3
+00:00:03,580 --> 00:00:06,530
+no AI gets the keys to our systems.
+
+4
+00:00:06,530 --> 00:00:08,060
+And he's right.
+
+5
+00:00:08,060 --> 00:00:11,060
+Trouble is, an AI that can't run anything
+
+6
+00:00:11,060 --> 00:00:13,500
+can't check its own work either.
+
+7
+00:00:13,500 --> 00:00:16,730
+So we built it a workshop with a fence around it.
+
+8
+00:00:16,730 --> 00:00:18,430
+It can do the work in there.
+
+9
+00:00:18,430 --> 00:00:20,500
+It can't climb out.

@@ -129,8 +129,13 @@ export async function startTeamProxy({ upstream = "http://127.0.0.1:18789", team
 async function callGateway(openclawCommand, method, params) {
   const args = ["gateway", "call", method, "--json"];
   if (params) args.push("--params", JSON.stringify(params));
-  const { stdout } = await exec(openclawCommand, args, { encoding: "utf8", timeout: 30_000 });
-  return JSON.parse(stdout);
+  try {
+    const { stdout } = await exec(openclawCommand, args, { encoding: "utf8", timeout: 60_000 });
+    return JSON.parse(stdout);
+  } catch (error) {
+    // execFile's default message includes all command arguments.
+    throw new Error(`${method} failed (${error.signal || error.code || "invalid gateway response"}).`);
+  }
 }
 
 // A profile exists only after its first request through the sign-in port, and a role
@@ -155,6 +160,7 @@ export async function assignTeamRoles({
     if (member.role !== DEFAULT_ROLE && profile.effectiveRole !== member.role) {
       await callFn("users.setRole", { profileId: profile.id, role: member.role });
     }
+    // Each teammate manages their own name and portrait in the dashboard.
     assigned.push({ name: member.name, email: member.email, role: member.role, profileId: profile.id });
   }
   return assigned;

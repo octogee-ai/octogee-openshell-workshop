@@ -143,15 +143,15 @@ async function runSandboxStagingCheck({ openshellCommand, workspace, gateway, sa
 const TEAM_REQUESTS = [
   {
     who: "Holly",
-    text: "Elf Support is flooded with address-fix tickets. Read fixtures/grinch-issue.md and src/orders.mjs, run node --test test/orders.test.mjs and node scripts/verify-staging.mjs, and tell us whether the sleigh-lock race is real. Do not change code yet.",
+    text: "Octo, a family changed their address just as the sleigh left. Their gift went to the wrong house. Can you check what happened before we change anything?",
   },
   {
     who: "Pip",
-    text: "If Sleigh Dispatch locks the order while validation is in flight, return ORDER_LOCKED (HTTP 409), keep the customer's typed address on screen, and never record an order.address_corrected event.",
+    text: "If the sleigh has already left, please keep what they typed and let them know the address didn’t change.",
   },
   {
     who: "Bram",
-    text: "Add a deterministic race test to test/orders.test.mjs, fix src/orders.mjs so a late write after lockForSleigh fails with ORDER_LOCKED, then re-run node --test test/orders.test.mjs and node scripts/verify-staging.mjs.",
+    text: "Please fix it, Octo.",
   },
   {
     who: "Grinch check",

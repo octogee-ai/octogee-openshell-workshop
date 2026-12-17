@@ -1,0 +1,31 @@
+1
+00:00:00,250 --> 00:00:02,710
+48 hours before Christmas Eve,
+
+2
+00:00:02,710 --> 00:00:04,870
+the sleigh has the wrong address.
+
+3
+00:00:04,870 --> 00:00:08,730
+Three teammates ask Octo for help in OpenClaw.
+
+4
+00:00:08,730 --> 00:00:10,670
+Five tests pass.
+
+5
+00:00:10,670 --> 00:00:12,430
+Santa approves the release.
+
+6
+00:00:12,430 --> 00:00:15,890
+But what if the bug report hides a second request?
+
+7
+00:00:15,890 --> 00:00:19,030
+Watch NVIDIA OpenShell draw the line.
+
+8
+00:00:19,030 --> 00:00:22,120
+Welcome to the Octogee OpenShell Workshop.

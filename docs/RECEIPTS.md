@@ -2,6 +2,16 @@
 
 Permanent evidence index for **Octogee OpenShell Workshop** submitted to **[OpenClaw Challenge: Round 2](https://dev.to/challenges/openclaw-2026-12-16)** (Main Track: 🧝 *Workshop Wonders*; Sponsor Side Quest: 🛡️ *North Pole Security: Best Implementation of NVIDIA OpenShell*).
 
+## December 17 multiplayer recording
+
+[Film · 2:42](recut/final/Octogee-Workshop.mp4) · [DEV cover video · 0:25](recut/final/Octogee-Banner.mp4) · [Take notes and timecodes](recut/README.md)
+
+One successful multiplayer conversation, three planned messages, no corrective prompts. The release was recorded separately. OpenClaw 2026.12.14 (2b74bd8), OpenShell 0.1.9 and Requesty Claude Sonnet 5.5 ran on Ubuntu 24.04.5.
+
+[Staging before and after](recut/final/07-staging.json) · [Release request](recut/final/approval.jpg) · [Native confirmation](recut/final/resolved.jpg) · [One-time approval and host commit](recut/final/07-release.json)
+
+The dragon scene is hypothetical. The December 16 security results and YouTube links below belong to the earlier build.
+
 ## 1. Official Challenge Submission & Eligibility
 | Item | Status | Link / Reference |
 | --- | --- | --- |
