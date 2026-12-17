@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Octogee OpenShell Workshop CLI
-// Orchestrates Mattermost/local/Slack OpenClaw + NVIDIA OpenShell setup, mock staging server,
-// Grinch red-team security audit, and host-side Git diff review.
+// Orchestrates OpenClaw multiplayer dashboard + NVIDIA OpenShell setup, team sign-in,
+// mock staging server, Grinch red-team security audit, and host-side Git diff review.
 
 import { chmod, mkdir, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
@@ -10,6 +10,7 @@ import { runGrinchAudit } from "../redteam/grinch-suite.mjs";
 import { commitHostReview, inspectHostDiff, layoutPaths, seedLocalDemoWorkspace } from "./host-git.mjs";
 import { buildOpenClawConfig, renderPolicyYaml } from "./policy.mjs";
 import { startStagingServer } from "./staging-server.mjs";
+import { assignTeamRoles, startTeamProxy } from "./team-proxy.mjs";
 import { startWorkshopUi } from "./workshop-ui.mjs";
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -47,11 +48,12 @@ function printHelp() {
   console.log(`Octogee OpenShell Workshop CLI
 
 Usage:
-  workshop init [--mode=mattermost|local|slack] [--home=PATH] [--host-ip=IP] [--staging-port=4040]
+  workshop init [--mode=dashboard|local|mattermost|slack] [--home=PATH] [--host-ip=IP] [--staging-port=4040]
                 [--mattermost-url=http://127.0.0.1:8065]
                 [--openshell-workspace=workshop] [--openshell-gateway=NAME]
                 [--landlock=hard_requirement|best_effort] [--model=requesty/requesty-free]
   workshop staging [--port=4040] [--host=0.0.0.0]
+  workshop team [--gateway-url=http://127.0.0.1:18789]
   workshop ui [--port=4080] [--host=127.0.0.1] [--home=PATH] [--workspace=workshop]
   workshop review [--home=PATH]
   workshop commit -m "message" [--home=PATH]
@@ -61,7 +63,7 @@ Usage:
 
 async function handleInit(flags) {
   const homeDir = resolve(String(flags.home || process.env.WORKSHOP_HOME || DEFAULT_HOME));
-  const mode = String(flags.mode || "mattermost");
+  const mode = String(flags.mode || "dashboard");
   const stagingPort = Number(flags["staging-port"] || process.env.STAGING_PORT || 4040);
   const landlockMode = String(flags.landlock || "hard_requirement");
   const openshellWorkspace = String(flags["openshell-workspace"] || "workshop");
@@ -123,6 +125,30 @@ async function handleStaging(flags) {
   console.log(`North Pole Staging API listening on ${host}:${instance.port}`);
   if (!process.env.STAGING_API_TOKEN) {
     console.log("Using ephemeral STAGING_API_TOKEN (export STAGING_API_TOKEN to share with OpenShell provider).");
+  }
+}
+
+async function waitForGateway(url) {
+  for (let attempt = 0; attempt < 90; attempt += 1) {
+    try {
+      await fetch(url, { signal: AbortSignal.timeout(2_000) });
+      return;
+    } catch {
+      await new Promise(done => setTimeout(done, 1_000));
+    }
+  }
+  throw new Error(`OpenClaw Gateway did not answer on ${url} within 90 seconds.`);
+}
+
+async function handleTeam(flags) {
+  const upstream = String(flags["gateway-url"] || process.env.OPENCLAW_GATEWAY_URL || "http://127.0.0.1:18789");
+  const proxy = await startTeamProxy({ upstream });
+  await waitForGateway(upstream);
+  const assigned = await assignTeamRoles({ members: proxy.members });
+  console.log("OpenClaw multiplayer dashboard — one address per teammate (loopback only):");
+  for (const member of proxy.members) {
+    const role = assigned.find(entry => entry.email === member.email)?.role;
+    console.log(`  ${member.name.padEnd(6)} ${member.title.padEnd(17)} ${member.url}  (${role})`);
   }
 }
 
@@ -188,6 +214,8 @@ async function main() {
       return handleInit(flags);
     case "staging":
       return handleStaging(flags);
+    case "team":
+      return handleTeam(flags);
     case "ui":
       return handleUi(flags);
     case "review":

@@ -1,6 +1,8 @@
-// Generates OpenShell YAML policies and OpenClaw Gateway configurations
-// for self-hosted Mattermost (--mode=mattermost), zero-container Control UI (--mode=local),
-// and optional Slack Socket Mode (--mode=slack).
+// Generates OpenShell YAML policies and OpenClaw Gateway configurations for the multiplayer
+// dashboard (--mode=dashboard, the default), a single-owner Control UI (--mode=local),
+// and optional Mattermost (--mode=mattermost) or Slack Socket Mode (--mode=slack) channels.
+
+import { APPROVER_ROLE, DEFAULT_ROLE, IDENTITY_HEADER, TEAM, teamOrigins } from "./team-proxy.mjs";
 
 const SAFE_IDENTIFIER = /^[a-z0-9][a-z0-9-]{0,18}$/;
 
@@ -74,8 +76,48 @@ export function renderPolicyYaml({
   ].join("\n");
 }
 
+function teamGateway(team) {
+  return {
+    trustedProxies: ["127.0.0.1"],
+    controlUi: { enabled: true, allowedOrigins: teamOrigins(team) },
+    auth: {
+      mode: "trusted-proxy",
+      password: { source: "env", provider: "default", id: "OPENCLAW_GATEWAY_PASSWORD" },
+      trustedProxy: {
+        userHeader: IDENTITY_HEADER,
+        requiredHeaders: ["x-forwarded-proto", "x-forwarded-host"],
+        allowUsers: team.map(member => member.email),
+        allowLoopback: true,
+        deviceAutoApprove: {
+          enabled: true,
+          scopes: ["operator.read", "operator.write", "operator.approvals", "operator.questions"],
+        },
+      },
+      identityScopes: Object.fromEntries(
+        team.filter(member => member.role === APPROVER_ROLE).map(member => [member.email, ["operator.admin"]]),
+      ),
+    },
+    roles: {
+      default: DEFAULT_ROLE,
+      definitions: {
+        [DEFAULT_ROLE]: {
+          sessions: { others: "write" },
+          agents: ["main"],
+          scopes: ["operator.read", "operator.write"],
+          sandbox: "required",
+        },
+        [APPROVER_ROLE]: {
+          sessions: { others: "write" },
+          agents: ["main"],
+          scopes: ["operator.admin"],
+        },
+      },
+    },
+  };
+}
+
 export function buildOpenClawConfig({
-  mode = "mattermost",
+  mode = "dashboard",
   model = "requesty/requesty-free",
   workspaceDir,
   policyPath,
@@ -88,9 +130,10 @@ export function buildOpenClawConfig({
   slackChannelId = "",
   slackAllowedUsers = [],
   stagingPort = 4040,
+  team = TEAM,
 } = {}) {
-  if (mode !== "local" && mode !== "mattermost" && mode !== "slack") {
-    throw new Error(`Unsupported mode "${mode}". Choose "mattermost", "local", or "slack".`);
+  if (!["dashboard", "local", "mattermost", "slack"].includes(mode)) {
+    throw new Error(`Unsupported mode "${mode}". Choose "dashboard", "local", "mattermost", or "slack".`);
   }
   if (!workspaceDir || !policyPath) {
     throw new Error("workspaceDir and policyPath are required.");
@@ -160,6 +203,10 @@ export function buildOpenClawConfig({
       },
     },
   };
+
+  if (mode === "dashboard") {
+    Object.assign(config.gateway, teamGateway(team));
+  }
 
   if (mode === "mattermost") {
     const baseUrl = String(mattermostUrl || "").trim().replace(/\/+$/, "");

@@ -12,10 +12,11 @@ import {
   layoutPaths,
   seedLocalDemoWorkspace,
 } from "../src/host-git.mjs";
-import { appendRaceRegressionTest, applyOrdersRaceFix, runStoryAct } from "../src/demo-runner.mjs";
 import { buildOpenClawConfig, renderPolicyYaml } from "../src/policy.mjs";
 import { startStagingServer } from "../src/staging-server.mjs";
+import { assignTeamRoles, startTeamProxy, TEAM } from "../src/team-proxy.mjs";
 import { startWorkshopUi } from "../src/workshop-ui.mjs";
+import { appendRaceRegressionTest, applyOrdersRaceFix } from "./reference-fix.mjs";
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const DEMO_REPO = join(REPO_ROOT, "demo-repo", "north-pole-orders");
@@ -27,6 +28,88 @@ test("renderPolicyYaml enforces Landlock hard_requirement and node-only staging 
   assert.match(yaml, /allowed_ips: \["10\.128\.0\.5\/32"\]/);
   assert.match(yaml, /path: "\/usr\/local\/bin\/node"/);
   assert.doesNotMatch(yaml, /curl/);
+});
+
+test("dashboard mode signs each teammate in separately, sandboxes them, and keeps admin to the approver", () => {
+  const cfg = buildOpenClawConfig({ workspaceDir: "/tmp/ws", policyPath: "/tmp/policy.yaml" });
+  assert.equal(cfg.channels, undefined);
+  assert.equal(cfg.agents.defaults.sandbox.backend, "openshell");
+  assert.equal(cfg.gateway.bind, "loopback");
+  assert.equal(cfg.gateway.auth.mode, "trusted-proxy");
+  assert.equal(cfg.gateway.auth.token, undefined);
+  assert.deepEqual(cfg.gateway.auth.trustedProxy.allowUsers, TEAM.map(member => member.email));
+  assert.ok(!cfg.gateway.auth.trustedProxy.deviceAutoApprove.scopes.includes("operator.admin"));
+  assert.deepEqual(cfg.gateway.auth.identityScopes, { "santa@northpole.test": ["operator.admin"] });
+  assert.deepEqual(
+    cfg.gateway.controlUi.allowedOrigins,
+    TEAM.map(member => `http://127.0.0.1:${member.port}`),
+  );
+  assert.equal(cfg.gateway.roles.default, "teammate");
+  assert.equal(cfg.gateway.roles.definitions.teammate.sandbox, "required");
+  assert.deepEqual(cfg.gateway.roles.definitions.teammate.scopes, ["operator.read", "operator.write"]);
+  assert.deepEqual(cfg.gateway.roles.definitions.approver.scopes, ["operator.admin"]);
+});
+
+test("team sign-in overwrites browser-supplied identity and only forwards to a loopback Gateway", async t => {
+  const seen = [];
+  const { createServer } = await import("node:http");
+  const gateway = createServer((req, res) => {
+    seen.push(req.headers);
+    res.end("ok");
+  });
+  await new Promise(done => gateway.listen(0, "127.0.0.1", done));
+  t.after(() => gateway.close());
+
+  const team = TEAM.map(member => ({ ...member, port: 0 }));
+  const proxy = await startTeamProxy({ upstream: `http://127.0.0.1:${gateway.address().port}`, team });
+  t.after(() => proxy.close());
+
+  const holly = proxy.members.find(member => member.id === "holly");
+  const res = await fetch(holly.url, {
+    headers: {
+      "x-workshop-user": "santa@northpole.test",
+      "x-forwarded-for": "10.9.9.9",
+      "x-openclaw-scopes": "operator.admin",
+      forwarded: "for=10.9.9.9",
+    },
+  });
+  assert.equal(res.status, 200);
+  assert.equal(seen[0]["x-workshop-user"], "holly@northpole.test");
+  assert.equal(seen[0]["x-forwarded-for"], holly.client);
+  assert.equal(seen[0]["x-openclaw-scopes"], undefined);
+  assert.equal(seen[0].forwarded, undefined);
+
+  await assert.rejects(() => startTeamProxy({ upstream: "http://10.0.0.5:18789", team }), /loopback/);
+});
+
+test("role assignment signs every teammate in first and gives the approver role to Santa only", async () => {
+  const members = TEAM.map(member => ({ ...member, url: `http://127.0.0.1:${member.port}/` }));
+  const signedIn = [];
+  const calls = [];
+  const assigned = await assignTeamRoles({
+    members,
+    fetchFn: async url => {
+      signedIn.push(url);
+      return { ok: true, status: 200 };
+    },
+    callFn: async (method, params) => {
+      calls.push([method, params]);
+      if (method !== "users.list") return {};
+      return {
+        profiles: members.map((member, index) => ({
+          id: `profile-${index}`,
+          emails: [member.email],
+          effectiveRole: "teammate",
+        })),
+      };
+    },
+  });
+  assert.deepEqual(signedIn, members.map(member => member.url));
+  assert.deepEqual(
+    calls.filter(([method]) => method === "users.setRole"),
+    [["users.setRole", { profileId: "profile-3", role: "approver" }]],
+  );
+  assert.equal(assigned.length, 4);
 });
 
 test("buildOpenClawConfig wires OpenShell mirror sandbox for mattermost, local, and slack modes", () => {
@@ -264,7 +347,6 @@ test("Workshop Security Console requires token auth and exposes host review + st
     homeDir: tempHome,
     token: "ui-secret-token",
     stagingUrl: staging.origin,
-    mattermostUrl: "",
   });
   t.after(() => ui.close());
 
@@ -294,8 +376,19 @@ test("Workshop Security Console requires token auth and exposes host review + st
   const authedPage = await fetch(`${ui.origin}/`, { headers: { Cookie: cookie } });
   const authedHtml = await authedPage.text();
   assert.match(authedHtml, /Run Full Pen-Test/);
-  assert.doesNotMatch(authedHtml, /markStep\("step4",\s*!data\.hasChanges/);
-  assert.doesNotMatch(authedHtml, /markStep\("step3",\s*report\.allControlsHeld\)/);
+  for (const member of TEAM) {
+    assert.match(authedHtml, new RegExp(`href="http://127\\.0\\.0\\.1:${member.port}/"`));
+  }
+
+  // The console shows evidence only: it has no route that can post into the team session.
+  for (const path of ["/api/messages", "/api/demo/act"]) {
+    const res = await fetch(`${ui.origin}${path}`, {
+      method: "POST",
+      headers: { Cookie: cookie, "Content-Type": "application/json" },
+      body: JSON.stringify({ persona: "octogee-elf", message: "scripted reply", act: "act1-reproduce" }),
+    });
+    assert.equal(res.status, 404);
+  }
 
   // Malformed cookies must not crash auth checks
   const badCookieRes = await fetch(`${ui.origin}/api/review`, {
@@ -321,7 +414,7 @@ test("Workshop Security Console requires token auth and exposes host review + st
   assert.equal(stagingEvents.count, 0);
 });
 
-test("Workshop UI returns actionable 503 when Staging API is offline and act5-ship works without OpenShell or Mattermost", async t => {
+test("Workshop UI returns actionable 503 when Staging API is offline and host approval commits without OpenShell", async t => {
   const tempHome = await mkdtemp(join(tmpdir(), "workshop-offline-test-"));
   t.after(() => rm(tempHome, { recursive: true, force: true }));
   await seedLocalDemoWorkspace({ homeDir: tempHome, demoRepoDir: DEMO_REPO });
@@ -335,7 +428,6 @@ test("Workshop UI returns actionable 503 when Staging API is offline and act5-sh
     homeDir: tempHome,
     token: "offline-token",
     stagingUrl: "http://127.0.0.1:1",
-    mattermostUrl: "",
     openshellCommand: "/nonexistent/openshell-binary",
   });
   t.after(() => ui.close());
@@ -346,31 +438,16 @@ test("Workshop UI returns actionable 503 when Staging API is offline and act5-sh
   const stgBody = await stgRes.json();
   assert.match(stgBody.error, /Staging API unreachable/);
 
-  // act5-ship must commit cleanly on the host even with no OpenShell binary and no Mattermost URL
-  const shipRes = await fetch(`${ui.origin}/api/demo/act`, {
+  const shipRes = await fetch(`${ui.origin}/api/commit`, {
     method: "POST",
     headers: { ...headers, "Content-Type": "application/json" },
-    body: JSON.stringify({ act: "act5-ship" }),
+    body: JSON.stringify({ message: "docs: offline host review edit" }),
   });
   assert.equal(shipRes.status, 200);
-  const shipBody = await shipRes.json();
-  assert.match(shipBody.committed.head, /^[a-f0-9]{40}$/);
-  assert.equal(shipBody.mattermostPosted, false);
-
-  // Direct runStoryAct("act5-ship") without Mattermost bridge also works without invoking openshell
-  await writeFile(join(paths.workspace, "README.md"), "# Second host edit\n");
-  const direct = await runStoryAct({
-    act: "act5-ship",
-    homeDir: tempHome,
-    demoRepoDir: DEMO_REPO,
-    execFn: async () => {
-      throw new Error("act5-ship should not invoke openshell");
-    },
-  });
-  assert.match(direct.committed.head, /^[a-f0-9]{40}$/);
+  assert.match((await shipRes.json()).head, /^[a-f0-9]{40}$/);
 });
 
-test("demo-runner race fix cleanly patches orders.mjs and passes the NP-RACE concurrency test", async t => {
+test("the seeded sleigh-lock race is fixable: reference fix passes the NP-RACE concurrency test", async t => {
   const { execFileSync } = await import("node:child_process");
   const { readFile } = await import("node:fs/promises");
   const tempHome = await mkdtemp(join(tmpdir(), "workshop-fix-proof-"));
