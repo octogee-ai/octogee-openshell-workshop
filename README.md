@@ -9,7 +9,7 @@
 
 [![Watch the 2m50s 1080p60 Demo Film on YouTube](docs/assets/architecture-elves-octo-santa.png)](https://youtu.be/pNUcwhFbn10)
 
-> **[▶ Watch the 2m50s Demo Film on YouTube (1080p60)](https://youtu.be/pNUcwhFbn10)** · **[DEV.to Submission](https://dev.to/ceckert/octogee-openshell-workshop-zero-key-multiplayer-software-factory-fenced-by-nvidia-openshell-o0g)** · **[Release `v0.1.0`](https://github.com/octogee-ai/octogee-openshell-workshop/releases/tag/v0.1.0)** · **[Live 12/12 Pen-Test JSON Receipt](docs/live-pentest-receipt-2026-12-16.json)**
+> **[▶ Watch 25s Teaser](https://youtu.be/EU-BbOzM29w)** · **[▶ Full 2m50s Demo (YouTube)](https://youtu.be/pNUcwhFbn10)** · **[DEV.to Submission](https://dev.to/ceckert/octogee-openshell-workshop-zero-key-multiplayer-software-factory-fenced-by-nvidia-openshell-o0g)** · **[Verified Receipts Index](docs/RECEIPTS.md)** · **[Live 12/12 Pen-Test Receipt](docs/live-pentest-receipt-2026-12-16.json)**
 
 Built for **[OpenClaw Challenge: Round 2](https://dev.to/challenges/openclaw-2026-12-16)** (🧝 *Workshop Wonders* + 🛡️ *North Pole Security: Best Implementation of NVIDIA OpenShell*), with reusable OpenShell + Mattermost connector support contributed directly upstream and merged into `main` in **[octogee-ai/octogee-cloud#1443](https://github.com/octogee-ai/octogee-cloud/pull/1443)** (MIT, all CI checks green).
 

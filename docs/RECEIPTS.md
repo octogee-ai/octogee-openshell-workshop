@@ -1,0 +1,26 @@
+# OpenClaw Challenge: Round 2 — Verified Receipts Index
+
+Permanent evidence index for **Octogee OpenShell Workshop** submitted to **[OpenClaw Challenge: Round 2](https://dev.to/challenges/openclaw-2026-12-16)** (Main Track: 🧝 *Workshop Wonders*; Sponsor Side Quest: 🛡️ *North Pole Security: Best Implementation of NVIDIA OpenShell*).
+
+## 1. Official Challenge Submission & Eligibility
+| Item | Status | Link / Reference |
+| --- | --- | --- |
+| **DEV.to `#openclawchallenge` Submission** | Published & verified (Cover Video + Elves/Octo/Santa diagram + inline full demo + 4 tags) | https://dev.to/ceckert/octogee-openshell-workshop-zero-key-multiplayer-software-factory-fenced-by-nvidia-openshell-o0g |
+| **Mandatory NVIDIA OpenShell Feedback Survey** | Confirmed **"Survey completed"** on Dec 16, 2026 (Q3 = `10`, Q4 = `Yes — I agree to be contacted by NVIDIA`) | https://dev.to/survey/openshell-feedback-survey-9c7dbf60 |
+| **YouTube — 25s Cover Teaser (Public, 1080p60 HD)** | Published (`Octogee` channel, wired as DEV.to Cover Video) | https://youtu.be/EU-BbOzM29w |
+| **YouTube — Full 2m50s Walkthrough (Public, 1080p60 HD)** | Published (`Octogee` channel, embedded via `{% youtube pNUcwhFbn10 %}`) | https://youtu.be/pNUcwhFbn10 |
+| **GitHub Release `v0.1.0` (Archival MP4)** | Published (`Octogee-Workshop-v4.mp4`, 37 MB) | https://github.com/octogee-ai/octogee-openshell-workshop/releases/tag/v0.1.0 |
+
+## 2. Live Security & Engineering Proof (Ubuntu 24.04, Linux 7.0 Landlock, OpenShell `0.1.9`, OpenClaw `2026.12.13`)
+| Item | Evidence | Link |
+| --- | --- | --- |
+| **12-Probe Live Pen-Test Scorecard** | **12/12 controls held** (`1` legitimate `node --test` allowed + `11` live attacks blocked: secret scrape, stolen placeholder replay `HTTP 403`, GCE metadata SSRF `169.254.169.254`, lateral movement `:8065`/`:18789`, internet exfil `6 ms`, DNS exfil `198.18.0.4` RFC 2544 sinkhole, binary impersonation `curl` blocked in `4 ms`, L7 path escape `GET /v1/staging/events`, Landlock `/opt` & `/etc/shadow`, `uid=1000660000` / `CapEff=0` / `mount` denied, `.git` & symlink isolation) | [live-pentest-receipt-2026-12-16.json](live-pentest-receipt-2026-12-16.json) |
+| **Live Brokered Staging Proof** | Inside OpenShell: `STAGING_API_TOKEN=openshell:resolve:env:v10182746488962724259_STAGING_API_TOKEN`; on host staging server: `HTTP 200` (`brokered-bearer-verified`) | [src/staging-server.mjs](../src/staging-server.mjs) |
+| **Repository CI (GitHub Actions)** | Green (`npm run lint:syntax`, `npm test`, `npm run test:demo`) | https://github.com/octogee-ai/octogee-openshell-workshop/actions |
+
+## 3. Upstream Open-Source Contributions & Follow-Up Roadmap
+| Item | Status | Link |
+| --- | --- | --- |
+| **Upstream Octogee Cloud PR (MIT)** | **Merged into `main`** (`deploy/connectors/openshell.mjs`, `mattermost.mjs`, `profile.mjs`, `openshell.Dockerfile`, `docs/openshell.md`; 35/35 connector unit tests, 31/31 CI checks green) | https://github.com/octogee-ai/octogee-cloud/pull/1443 |
+| **Public Octogee Cloud Follow-Up Roadmap Issue** | **Open** — extends OpenShell to `vm-gateway-agent` dedicated VM gateways, multi-tenant remote OpenShell workspaces, and `openclaw openshell worker` | https://github.com/octogee-ai/octogee-cloud/issues/1457 |
+| **Companion Engineering Blog Post** | **Published** (*Fencing the shell with NVIDIA OpenShell*, documenting both what works today and remaining limits) | https://octogee.com/ceckert/posts/fencing-the-shell-with-nvidia-openshell |
