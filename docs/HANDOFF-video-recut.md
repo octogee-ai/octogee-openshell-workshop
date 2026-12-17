@@ -1,3 +1,5 @@
+> **Archived planning document.** Use the [final film, roles and verified recording notes](recut/README.md) for the current edit. Santa approves the release only.
+
 # Handoff: live run, new video, art and post
 
 Last updated: 2026-12-17. Submission deadline: Wednesday 2026-12-23, 11:59 PM PT.

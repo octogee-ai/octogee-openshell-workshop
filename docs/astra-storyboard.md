@@ -1,3 +1,5 @@
+> **Archived planning document.** Use the [final film, roles and verified recording notes](recut/README.md) for the current edit. Santa approves the release only.
+
 > **Superseded.** This storyboard describes the first video, which used a scripted console and a Mattermost channel. The current shot list is [demo-video-script.md](demo-video-script.md). Kept for the art direction and the cast.
 
 # Astra Video Storyboard & Voiceover Script

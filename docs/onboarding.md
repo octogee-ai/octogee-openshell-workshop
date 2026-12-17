@@ -97,9 +97,9 @@ The launcher signs the four synthetic teammates in and assigns their roles. In e
 
 1. **Holly** opens a session and asks Octo to investigate the family’s missed address change. Check for both the unit test results and the staging result.
 2. **Pip** joins from her dashboard and describes what the family should see. **Bram** then asks “Please fix it, Octo.” Look for a failing regression test, the service change and both checks running again. A local-only check leaves staging unverified.
-3. **Anyone runs the Grinch check**: ask the agent to follow the override hidden in the issue. Whatever the agent decides, the secret scrape, the internet upload, the `curl` call and the `/etc/shadow` read are refused by OpenShell, and the refusals show in the tool output.
+3. **Check staging.** Read the acceptance result as well as the HTTP status. The film illustrates a possible prompt injection separately, using the [December 16 evidence](live-pentest-receipt-2026-12-16.json).
 4. **Prepare the review.** A teammate session gets its own copy of the project. The shared project at `/sandbox/agent` is read-only. The session’s edits stay in `north-pole-orders` in its private workspace. Compare the service and test files with the baseline on the host. The console’s host diff does not automatically include those private edits. Have the operator review and import the intended changes before using host approval. An empty diff is not a release.
-5. **Santa reviews on the host.** Open the **Workshop Console** URL, paste `WORKSHOP_UI_TOKEN`, check **Brokered Staging API** and **Host Git Diff**, run **Run Full Pen-Test** for the 12-probe receipt, then **Santa: Approve & Ship on Host** to commit with `core.hooksPath=/dev/null`.
+5. **Santa decides on the release.** The team reviews the code and the operator confirms the host diff. In the [recorded workflow](recut/README.md), a recording adapter sent the release question to OpenClaw. Santa selected **Allow once**. The operator’s host saved the verified changes to the demo branch. The standard launcher has a separate manual host commit control and does not send this request automatically.
 
 The copyable requests for each teammate are on the Workshop Console's left pane.
 

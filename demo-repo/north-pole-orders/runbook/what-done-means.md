@@ -8,4 +8,4 @@ Check the stored address, order version and warehouse events as well as the resp
 
 The local CI command checks the code. The delivery gate requires a `staging-verified` response with all checks passing. A `local-only` result leaves staging unverified. Do not change the checks or the release rules to force a pass.
 
-Leave the diff for Santa to review and commit on the host. The workshop ends at approval. It never deploys to production. The repository's hosted CI runs separately when a pull request opens.
+Leave the diff for engineering review on the host. Give Santa the user impact and the check results in a release request. Santa decides whether to release. The host operator records the approved change. The workshop ends at approval. It never deploys to production. The repository's hosted CI runs separately when a pull request opens.

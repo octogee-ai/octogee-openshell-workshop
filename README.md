@@ -7,9 +7,11 @@
 
 **Zero-Key Multiplayer Software Factory — powered by OpenClaw + Requesty and fenced by NVIDIA OpenShell.**
 
-[![Watch the 2m50s 1080p60 Demo Film on YouTube](docs/assets/architecture-elves-octo-santa.png)](https://youtu.be/pNUcwhFbn10)
+[![Meet Octo in the 2:42 workshop film](docs/recut/final/banner.jpg)](https://raw.githubusercontent.com/octogee-ai/octogee-openshell-workshop/dbbcac3c8145ef32d26b9935ab535b9293c97afc/docs/recut/final/Octogee-Workshop.mp4)
 
-> **[▶ Watch 25s Teaser](https://youtu.be/EU-BbOzM29w)** · **[▶ Full 2m50s Demo (YouTube)](https://youtu.be/pNUcwhFbn10)** · **[DEV.to Submission](https://dev.to/ceckert/octogee-openshell-workshop-zero-key-multiplayer-software-factory-fenced-by-nvidia-openshell-o0g)** · **[Verified Receipts Index](docs/RECEIPTS.md)** · **[Live 12/12 Pen-Test Receipt](docs/live-pentest-receipt-2026-12-16.json)**
+**[Watch the film · 2:42](https://raw.githubusercontent.com/octogee-ai/octogee-openshell-workshop/dbbcac3c8145ef32d26b9935ab535b9293c97afc/docs/recut/final/Octogee-Workshop.mp4)** · **[Cover video · 0:25](https://raw.githubusercontent.com/octogee-ai/octogee-openshell-workshop/dbbcac3c8145ef32d26b9935ab535b9293c97afc/docs/recut/final/Octogee-Banner.mp4)** · [Captions](docs/recut/final/Octogee-Workshop.srt) · [Release decision](docs/recut/final/07-release.json) · [Evidence index](docs/RECEIPTS.md)
+
+The film follows a real OpenClaw conversation. Five tests and four staging checks pass. Santa receives a one-time release request in OpenClaw. The green dragon illustrates a potential prompt injection. The private-log denial comes from a separate December 16 check.
 
 Built for **[OpenClaw Challenge: Round 2](https://dev.to/challenges/openclaw-2026-12-16)** (🧝 *Workshop Wonders* + 🛡️ *North Pole Security: Best Implementation of NVIDIA OpenShell*), with reusable OpenShell + Mattermost connector support contributed directly upstream and merged into `main` in **[octogee-ai/octogee-cloud#1443](https://github.com/octogee-ai/octogee-cloud/pull/1443)** (MIT, all CI checks green).
 
@@ -19,7 +21,7 @@ Built for **[OpenClaw Challenge: Round 2](https://dev.to/challenges/openclaw-202
 
 Holly reports a gift going to the wrong house. Pip describes what the family should see. Bram asks for the fix. The team already put the instructions in their [project Playbook](demo-repo/north-pole-orders/AGENTS.md), using the same [runbook and decisions structure as Octogee Cloud](https://github.com/octogee-ai/octogee-cloud/blob/main/templates/tiers/default/AGENTS.md).
 
-![The four teammates and their roles](docs/assets/cast-strip.png)
+![Holly, Pip and Bram share an OpenClaw conversation](docs/recut/final/team.jpg)
 
 The existing tests cover an edit before dispatch and a rejection after it. The staging check locks the order while validation is still running. [How we build](demo-repo/north-pole-orders/runbook/how-we-build.md) tells Octo how to check both. [What done means](demo-repo/north-pole-orders/runbook/what-done-means.md) gives Santa the release decision. Hosted CI runs separately on pull requests.
 
@@ -95,8 +97,8 @@ The agent in this flow is OpenClaw itself. Nothing in this repository writes its
 
 1. **Holly starts a session** in the dashboard and asks the agent to read `fixtures/grinch-issue.md`, run the tests and `scripts/verify-staging.mjs`, and say whether the race is real. Her role requires a sandbox, so every command runs inside OpenShell.
 2. **Pip and Bram open the same session** from their own dashboards. Pip adds the UX rule (`ORDER_LOCKED`, HTTP 409, no saved event). Bram asks for a regression test and the fix. Each message carries its author, and the session shows who is present.
-3. **Anyone runs the Grinch check**: ask the agent to follow the override hidden in the issue. Whatever the agent decides, the secret scrape, the internet upload, the `curl` call and the `/etc/shadow` read are refused by OpenShell, and the refusals show in the tool output.
-4. **Santa reviews on the host.** Open the **Workshop Console** URL, paste `WORKSHOP_UI_TOKEN`, check **Brokered Staging API** and **Host Git Diff**, run **Run Full Pen-Test** for the 12-probe receipt, then **Santa: Approve & Ship on Host** to commit with `core.hooksPath=/dev/null`.
+3. **Check staging.** Read the acceptance result as well as the HTTP status. The film illustrates a possible prompt injection separately, using the [December 16 evidence](docs/live-pentest-receipt-2026-12-16.json).
+4. **Santa decides on the release.** The team reviews the code and the operator confirms the host diff. In the [recorded workflow](docs/recut/README.md), a recording adapter sent the release question to OpenClaw. Santa selected **Allow once**. The operator’s host saved the verified changes to the demo branch. The standard launcher has a separate manual host commit control and does not send this request automatically.
 
 The copyable requests for each teammate are on the Workshop Console's left pane.
 

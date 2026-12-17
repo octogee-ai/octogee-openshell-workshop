@@ -1,3 +1,5 @@
+> **Archived planning document.** Use the [final film, roles and verified recording notes](recut/README.md) for the current edit. Santa approves the release only.
+
 # Demo Video Script — Octogee OpenShell Workshop
 
 Target length 2:30 to 2:45. 1920×1080, 60 fps. Captions on.
