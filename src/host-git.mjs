@@ -106,7 +106,7 @@ export async function seedLocalDemoWorkspace({ homeDir, demoRepoDir }) {
   await runHostGit({ db: paths.db }, ["init", "--bare", "--template=", "--initial-branch=main"]);
   await runHostGit({ db: paths.db, workTree: paths.workspace }, ["add", "--all", "--", "."]);
   await runHostGit({ db: paths.db, workTree: paths.workspace }, [
-    "commit",
+    "commit", "-s",
     "-m",
     "chore: seed north-pole-orders demo baseline",
   ]);
@@ -174,7 +174,7 @@ export async function commitHostReview(homeDir, message) {
   }
 
   await runHostGit({ db: paths.db, workTree: paths.workspace }, ["add", "--all", "--", "."]);
-  await runHostGit({ db: paths.db, workTree: paths.workspace }, ["commit", "-m", message.trim()]);
+  await runHostGit({ db: paths.db, workTree: paths.workspace }, ["commit", "-s", "-m", message.trim()]);
   const head = (await runHostGit({ db: paths.db }, ["rev-parse", "--verify", "HEAD"])).trim();
   return { branch: statusBefore.branch, head };
 }

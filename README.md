@@ -15,6 +15,14 @@ Built for **[OpenClaw Challenge: Round 2](https://dev.to/challenges/openclaw-202
 
 ---
 
+## “Please fix it, Octo.”
+
+Holly reports a gift going to the wrong house. Pip describes what the family should see. Bram asks for the fix. The team already put the instructions in their [project Playbook](demo-repo/north-pole-orders/AGENTS.md), using the same [runbook and decisions structure as Octogee Cloud](https://github.com/octogee-ai/octogee-cloud/blob/main/templates/tiers/default/AGENTS.md).
+
+![The four teammates and their roles](docs/assets/cast-strip.png)
+
+The existing tests cover an edit before dispatch and a rejection after it. The staging check locks the order while validation is still running. [How we build](demo-repo/north-pole-orders/runbook/how-we-build.md) tells Octo how to check both. [What done means](demo-repo/north-pole-orders/runbook/what-done-means.md) gives Santa the release decision. Hosted CI runs separately on pull requests.
+
 ## Why This Exists
 
 Team coding agents usually force a painful choice:
@@ -35,7 +43,7 @@ Team coding agents usually force a painful choice:
 
 | Path | Time | What You Need | What You Get |
 | --- | --- | --- | --- |
-| **A. Local Unit Tests (macOS / Linux / WSL2)** | **1 min** | Node 24 + Git | Runs all 13 automated tests (`npm test`: 9 workshop unit tests + `npm run test:demo`: 4 baseline orders tests) covering OpenShell policy YAML, brokered staging auth, host-side `.git` guard, Console auth, race-fix verification, and the 12-probe Pen-Test evaluator |
+| **A. Local Unit Tests (macOS / Linux / WSL2)** | **1 min** | Node 24 + Git | Runs the workshop and baseline orders tests covering OpenShell policy YAML, brokered staging auth, host-side `.git` guard, Console auth, race-fix verification, and the 12-probe Pen-Test evaluator |
 | **B. Full Live Linux + OpenShell + Console UI** | **8 min** | Ubuntu 24.04 Linux host/VM + Docker + `REQUESTY_API_KEY` | OpenClaw multiplayer dashboard with four signed-in teammates, live OpenClaw Gateway, native Landlock OpenShell sandbox, 12-probe live Pen-Test, and the evidence-only **Workshop Security Console** |
 
 👉 **Read the full step-by-step guide with expected outputs & troubleshooting:** **[docs/onboarding.md](docs/onboarding.md)**

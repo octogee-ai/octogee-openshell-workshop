@@ -1,0 +1,11 @@
+{
+  "name": "north-pole-orders",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "test": "node --test test/orders.test.mjs",
+    "ci": "node --check src/orders.mjs && node --check scripts/verify-staging.mjs && node --test test/orders.test.mjs",
+    "staging": "node scripts/verify-staging.mjs"
+  }
+}

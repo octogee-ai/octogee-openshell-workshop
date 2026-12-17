@@ -5,7 +5,11 @@
 #   3. Optional HTTPS Quick Tunnel for the console (cloudflared) when WORKSHOP_TUNNEL=1
 #   4. Team sign-in for the OpenClaw multiplayer dashboard (127.0.0.1:4081-4084, loopback only)
 #   5. OpenClaw Gateway (127.0.0.1:18789) with @openclaw/openshell-sandbox + Requesty
+set +x
 set -euo pipefail
+umask 077
+# Only the gateway needs the model provider credentials.
+export -n REQUESTY_API_KEY OPENAI_API_KEY ANTHROPIC_API_KEY
 
 export PATH="/snap/bin:$HOME/.local/bin:/usr/local/bin:$PATH"
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -14,7 +18,7 @@ export STAGING_PORT="${STAGING_PORT:-4040}"
 export STAGING_LOCAL_URL="${STAGING_LOCAL_URL:-http://127.0.0.1:${STAGING_PORT}}"
 UI_PORT="${WORKSHOP_UI_PORT:-4080}"
 WORKSHOP_MODEL="${WORKSHOP_MODEL:-requesty/requesty-free}"
-WORKSHOP_TUNNEL="${WORKSHOP_TUNNEL:-1}"
+WORKSHOP_TUNNEL="${WORKSHOP_TUNNEL:-0}"
 
 cd "${REPO_DIR}"
 
@@ -23,7 +27,7 @@ if [[ -z "${REQUESTY_API_KEY:-}" && -z "${OPENAI_API_KEY:-}" && -z "${ANTHROPIC_
 fi
 
 echo "==> 1. Ensuring OpenShell workspace and staging provider are ready"
-export STAGING_API_TOKEN="${STAGING_API_TOKEN:-np-live-secret-demo-token-2026}"
+export STAGING_API_TOKEN="${STAGING_API_TOKEN:-$(openssl rand -hex 24)}"
 openshell status >/dev/null
 if ! openshell workspace list 2>/dev/null | grep -qw workshop; then
   openshell workspace create --name workshop
@@ -46,14 +50,17 @@ cleanup() {
   done
 }
 trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 echo "==> 3. Starting North Pole Staging API on :${STAGING_PORT}"
 node src/staging-server.mjs >/tmp/workshop-staging.log 2>&1 &
 PIDS+=($!)
 
-export WORKSHOP_UI_TOKEN="${WORKSHOP_UI_TOKEN:-$(openssl rand -hex 12)}"
+unset STAGING_API_TOKEN
+WORKSHOP_UI_TOKEN="${WORKSHOP_UI_TOKEN:-$(openssl rand -hex 12)}"
 echo "==> 4. Starting Workshop Security Console on 127.0.0.1:${UI_PORT}"
-node src/cli.mjs ui --port="${UI_PORT}" --home="${WORKSHOP_HOME}" --workspace=workshop >/tmp/workshop-ui.log 2>&1 &
+WORKSHOP_UI_TOKEN="$WORKSHOP_UI_TOKEN" node src/cli.mjs ui --port="${UI_PORT}" --home="${WORKSHOP_HOME}" --workspace=workshop >/tmp/workshop-ui.log 2>&1 &
 PIDS+=($!)
 
 PUBLIC_URL=""
@@ -86,7 +93,6 @@ cat <<EOF
   OCTOGEE OPENSHELL WORKSHOP — LIVE STACK READY
 ========================================================================
   Workshop Console:   ${PUBLIC_URL:-http://127.0.0.1:${UI_PORT}}
-  Access Token:       ${WORKSHOP_UI_TOKEN}
   Team dashboards:    Holly http://127.0.0.1:4081  Pip http://127.0.0.1:4082
                       Bram  http://127.0.0.1:4083  Santa http://127.0.0.1:4084
                       (loopback only; from your laptop forward them over SSH: -L 4081:127.0.0.1:4081 ...)
@@ -96,4 +102,12 @@ cat <<EOF
 ========================================================================
 EOF
 
-exec openclaw gateway run
+if [[ -t 1 ]]; then
+  printf 'Local console access token: %s\n' "$WORKSHOP_UI_TOKEN"
+fi
+unset WORKSHOP_UI_TOKEN
+export REQUESTY_API_KEY OPENAI_API_KEY ANTHROPIC_API_KEY
+# Keep the parent alive to run cleanup when the gateway exits.
+openclaw gateway run &
+PIDS+=($!)
+wait "$!"

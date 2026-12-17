@@ -33,6 +33,10 @@ test("renderPolicyYaml enforces Landlock hard_requirement and node-only staging 
 test("dashboard mode signs each teammate in separately, sandboxes them, and keeps admin to the approver", () => {
   const cfg = buildOpenClawConfig({ workspaceDir: "/tmp/ws", policyPath: "/tmp/policy.yaml" });
   assert.equal(cfg.channels, undefined);
+  assert.equal(cfg.agents.defaults.skipBootstrap, true);
+  const { identity } = cfg.agents.entries.main;
+  assert.equal(identity.name, "Octo");
+  assert.match(identity.avatar, /^data:image\/jpeg;base64,\/9j\//);
   assert.equal(cfg.agents.defaults.sandbox.backend, "openshell");
   assert.equal(cfg.gateway.bind, "loopback");
   assert.equal(cfg.gateway.auth.mode, "trusted-proxy");
@@ -110,6 +114,7 @@ test("role assignment signs every teammate in first and gives the approver role 
     [["users.setRole", { profileId: "profile-3", role: "approver" }]],
   );
   assert.equal(assigned.length, 4);
+  assert.deepEqual(calls.map(([method]) => method), ["users.list", "users.setRole"]);
 });
 
 test("buildOpenClawConfig wires OpenShell mirror sandbox for mattermost, local, and slack modes", () => {

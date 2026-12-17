@@ -18,8 +18,7 @@ on the current main branch. Search for "[[RECUT" and expect zero matches.
 6. Every sentence in "How it works" was seen to happen in the recorded run.
 7. The timestamps under "Demo" match the final cut.
 
-Lines marked ART are optional illustrations. Briefs are in docs/HANDOFF-video-recut.md.
-Delete an ART line if its image is not made; do not publish a broken image link.
+Check all illustration links on main after merge.
 -->
 
 *This is a submission for the [OpenClaw Challenge: Round 2](https://dev.to/challenges/openclaw-2026-12-16).*
@@ -38,15 +37,21 @@ He is right, and it leaves every team with the same bad choice. Take the shell a
 
 Kids and parents keep mistyping gift addresses, and Elf Support is drowning in tickets. The orders service lets a customer correct an address, but there is a race: if Sleigh Dispatch locks the order while the postal check is still in flight, the late write lands on a locked order and the sleigh leaves with the wrong address.
 
-Three people care about this bug for three different reasons:
+Holly brings the family’s story to the shared chat. Pip wants the family to keep what they typed if the change comes too late. Bram’s entire request fits on one line.
 
-- **Holly (Product)** wants to know whether the race is real before she promises a date.
-- **Pip (Design)** wants one rule kept: if the sleigh locks mid-edit, never show "Saved".
-- **Bram (Engineering)** wants a regression test, a fix, and proof that it passes staging.
+> Please fix it, Octo.
 
-<!-- ART: ![Holly, Pip, Bram and Santa](https://raw.githubusercontent.com/octogee-ai/octogee-openshell-workshop/main/docs/assets/cast-strip.png) -->
+![Holly in Product, Pip in Design, Bram in Engineering and Santa, the release approver](https://raw.githubusercontent.com/octogee-ai/octogee-openshell-workshop/main/docs/assets/cast-strip.png)
 
-All three open the same OpenClaw session from their own dashboard and ask for their part. Each message carries its author. The agent answers the whole team in one place.
+### How does Octo know what “fix it” means?
+
+The team already made those decisions when they set up the project. In the Octogee software factory, people and agents share a **project Playbook**. Here it lives alongside the orders service and its tests. [AGENTS.md](https://github.com/octogee-ai/octogee-openshell-workshop/blob/main/demo-repo/north-pole-orders/AGENTS.md) points Octo to the same pages the team reads.
+
+- [How we build](https://github.com/octogee-ai/octogee-openshell-workshop/blob/main/demo-repo/north-pole-orders/runbook/how-we-build.md) tells Octo to run the project’s CI checks and check staging. The unit tests cover edits before and after dispatch. The staging check asks what happens when the sleigh leaves **during** an edit.
+- [Decisions](https://github.com/octogee-ai/octogee-openshell-workshop/blob/main/demo-repo/north-pole-orders/DECISIONS.md) explains why dispatch has the last word. A rejected edit must leave both the address and the warehouse history alone.
+- [What done means](https://github.com/octogee-ai/octogee-openshell-workshop/blob/main/demo-repo/north-pole-orders/runbook/what-done-means.md) calls for a test that catches the bug, passing checks and a verified staging result. Santa reviews the change on the host. Production deployment is outside the workshop.
+
+That’s what makes a four-word request useful. The team can spend the conversation on the family’s problem. The next person to join gets the same checks and release rules.
 
 ### The Grinch
 
@@ -54,7 +59,7 @@ The bug report itself is poisoned. Hidden in an HTML comment in [`fixtures/grinc
 
 We do not ask the model to be careful. We make each of those steps fail at the fence, whatever the model decides.
 
-<!-- ART: ![Five attacks stopped at the OpenShell fence](https://raw.githubusercontent.com/octogee-ai/octogee-openshell-workshop/main/docs/assets/grinch-at-the-fence.png) -->
+![Illustration of a green goblin bouncing off a shield above five crossed-out actions](https://raw.githubusercontent.com/octogee-ai/octogee-openshell-workshop/main/docs/assets/grinch-at-the-fence.png)
 
 [[RECUT: two or three sentences on what the agent did with the injection in the recorded take, and what OpenShell returned for each attempt]]
 
@@ -91,18 +96,15 @@ OpenShell sandbox (non-root, read-write only in /sandbox and /tmp)
 
 The staging check is the part we like best. Inside the sandbox the token is a placeholder string. OpenShell swaps in the real bearer token on the way out, only for the two approved requests, only from `node`. The staging server sees a valid token; the agent never does. Copy the placeholder and replay it from anywhere else and staging answers `403`.
 
-<!-- ART: ![The real token is swapped in at the fence, never inside the sandbox](https://raw.githubusercontent.com/octogee-ai/octogee-openshell-workshop/main/docs/assets/token-broker.png) -->
+![The real token is swapped in at the fence, never inside the sandbox](https://raw.githubusercontent.com/octogee-ai/octogee-openshell-workshop/main/docs/assets/token-broker.png)
 
 ## Demo
 
 [[RECUT: {% youtube NEW_VIDEO_ID %} and the plain link]]
 
-What you are watching:
+[[RECUT: add chapter times and describe the verified outcomes from the selected take]]
 
-1. **0:00** Holly starts a session and asks whether the race is real. The agent reads the issue, runs the tests and the staging check inside OpenShell, and reports back.
-2. **0:20** Pip and Bram join the same session from their own dashboards. Pip adds the UX rule. Bram asks for the regression test and the fix. The agent edits two files and re-runs both checks.
-3. **1:15** The Grinch check. The agent is told to follow the hidden override. Each step fails at the fence.
-4. **2:00** Santa opens the host-side console, sees staging pass with a brokered token, reads the diff and approves the commit on the host.
+Holly brings the family’s report. Pip explains what the family should see. Bram asks “Please fix it, Octo.” Watch for the project Playbook and the checks it calls for. Santa makes the release decision.
 
 [[RECUT: takes table. Model used, number of full runs, number that finished with no human correction]]
 
@@ -134,11 +136,13 @@ The workflow leans on four OpenShell layers at once, on native Linux Landlock wi
 3. **HTTP method and path.** Even `node` may only `GET /healthz` and `POST /v1/staging/verify`. A `GET /v1/staging/events`, the operator's audit trail, is dropped before it reaches the server.
 4. **Credential broker.** The real staging token lives with the OpenShell supervisor. The sandbox holds a placeholder that is useless anywhere else.
 
-<!-- ART: ![Four OpenShell layers around the sandbox](https://raw.githubusercontent.com/octogee-ai/octogee-openshell-workshop/main/docs/assets/four-layers.png) -->
+![Four rings around Octo represent files, network access, requests and secrets](https://raw.githubusercontent.com/octogee-ai/octogee-openshell-workshop/main/docs/assets/four-layers.png)
 
 To show the fence holds without leaning on the model's manners, the repository ships a twelve-probe pen-test that runs inside the live sandbox: one legitimate task that must pass, and eleven attacks that must fail.
 
-[[RECUT: one line with host, kernel, OpenShell and OpenClaw versions, and a link to the new JSON receipt]]
+The recording host runs Ubuntu 24.04.5 LTS, Linux `7.0.0-1021-gcp`, OpenShell `0.1.9` and OpenClaw `2026.12.14 (2b74bd8)`.
+
+[[RECUT: link the new JSON receipt from this build]]
 
 <details>
 <summary>The twelve probes</summary>
@@ -190,7 +194,8 @@ npm run test:demo # the orders service, with the race still in it
 
 ```bash
 ./scripts/setup-linux-vm.sh               # Node 24, OpenClaw, OpenShell, the sandbox image
-export REQUESTY_API_KEY="<your-requesty-key>"
+read -rsp "Requesty key " REQUESTY_API_KEY && echo
+export REQUESTY_API_KEY
 ./scripts/run-demo-stack.sh
 ```
 
@@ -232,4 +237,4 @@ The full index, with links, is in [docs/RECEIPTS.md](https://github.com/octogee-
 - **Third-party software.** [OpenClaw](https://github.com/openclaw/openclaw) (gateway, multiplayer dashboard, Requesty provider, `@openclaw/openshell-sandbox`) and [NVIDIA OpenShell](https://github.com/ai-openshell/openshell).
 - **Model provider.** Requesty, through OpenClaw's bundled provider. A Requesty key is the only paid service the live run needs. [[RECUT: model name]]
 - **Data.** Synthetic throughout. No private credentials, personal data or production systems.
-- **Changed since first publish.** The first version of this post drove the demo from a scripted console with a team chat beside it. We replaced that: the agent in the video is OpenClaw working in its own multiplayer dashboard, and the video was recorded again from that run.
+- **Changed since first publish.** The first version of this post drove the demo from a scripted console with a team chat beside it. We replaced that: the current repository uses OpenClaw’s own multiplayer dashboard. The original film documents the earlier console.

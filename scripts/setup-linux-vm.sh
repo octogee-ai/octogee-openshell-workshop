@@ -4,6 +4,7 @@
 # OpenClaw (+ @openclaw/openshell-sandbox), and NVIDIA OpenShell.
 set -euo pipefail
 
+export PATH="/snap/bin:$HOME/.local/bin:/usr/local/bin:$PATH"
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 OPENSHELL_WORKSPACE="${OPENSHELL_WORKSPACE:-workshop}"
 SANDBOX_IMAGE="${SANDBOX_IMAGE:-octogee-openshell-sandbox:local}"
@@ -28,8 +29,21 @@ sudo apt-get install -y -qq ca-certificates curl git gnupg jq openssh-client
 
 if ! command -v docker >/dev/null 2>&1; then
   curl -fsSL https://get.docker.com | sudo sh
-  sudo usermod -aG docker "$USER"
-  echo "  note: added $USER to docker group. Log out/in or run 'newgrp docker' if docker commands fail."
+fi
+
+# Docker's installer creates the group, but the current SSH session still has
+# its original group list. Re-enter once so the OpenShell installer can use it.
+if ! docker info >/dev/null 2>&1 && ! id -nG | grep -qw docker; then
+  if ! id -nG "$USER" | grep -qw docker; then
+    sudo usermod -aG docker "$USER"
+  fi
+  if [[ "${WORKSHOP_GROUP_REFRESHED:-}" == 1 ]]; then
+    echo "error: reconnect over SSH to activate the docker group." >&2
+    exit 1
+  fi
+  export WORKSHOP_GROUP_REFRESHED=1
+  export WORKSHOP_SETUP_PATH="${REPO_DIR}/scripts/setup-linux-vm.sh"
+  exec sg docker -c 'exec bash "$WORKSHOP_SETUP_PATH"'
 fi
 
 if ! command -v node >/dev/null 2>&1 || [[ "$(node -p 'process.versions.node.split(".")[0]')" -lt 24 ]]; then
@@ -40,14 +54,17 @@ echo "  node: $(node --version)"
 
 say "3. Installing OpenClaw, @openclaw/openshell-sandbox, and @openclaw/mattermost"
 if ! command -v openclaw >/dev/null 2>&1; then
-  npm install -g openclaw
+  npm install --prefix "$HOME/.local" -g openclaw
 fi
 echo "  openclaw: $(openclaw --version)"
-openclaw plugins install @openclaw/openshell-sandbox || true
-openclaw plugins install @openclaw/mattermost || true
+if [[ ! -d "${OPENCLAW_STATE_DIR:-$HOME/.openclaw}/extensions/openshell" ]]; then
+  openclaw plugins install @openclaw/openshell-sandbox
+fi
+if [[ ! -d "${OPENCLAW_STATE_DIR:-$HOME/.openclaw}/extensions/mattermost" ]]; then
+  openclaw plugins install @openclaw/mattermost || echo "  note: optional Mattermost plugin unavailable." >&2
+fi
 
 say "4. Installing / verifying NVIDIA OpenShell CLI & persistent user-gateway"
-export PATH="/snap/bin:$HOME/.local/bin:/usr/local/bin:$PATH"
 if ! command -v openshell >/dev/null 2>&1; then
   curl -LsSf https://raw.githubusercontent.com/ai-openshell/openshell/main/install.sh | OPENSHELL_INSTALL_METHOD=snap sh
 fi
