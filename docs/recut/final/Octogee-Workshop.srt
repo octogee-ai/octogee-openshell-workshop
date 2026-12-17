@@ -1,0 +1,239 @@
+1
+00:00:00,250 --> 00:00:02,950
+48 hours before Christmas Eve,
+
+2
+00:00:02,950 --> 00:00:06,180
+North Pole Logistics has a problem.
+
+3
+00:00:06,180 --> 00:00:09,670
+412,000 address corrections are waiting.
+
+4
+00:00:09,670 --> 00:00:11,970
+A customer edits an address.
+
+5
+00:00:11,970 --> 00:00:14,250
+While the post office checks it,
+
+6
+00:00:14,250 --> 00:00:16,050
+Dispatch locks the order.
+
+7
+00:00:16,050 --> 00:00:18,270
+The edit still goes through.
+
+8
+00:00:18,270 --> 00:00:20,830
+Holly and Pip want a fix.
+
+9
+00:00:20,830 --> 00:00:22,530
+Bram has one question.
+
+10
+00:00:22,530 --> 00:00:25,840
+Can an agent run tests without getting our keys?
+
+11
+00:00:26,150 --> 00:00:29,030
+Meet Octo, the team’s OpenClaw agent,
+
+12
+00:00:29,030 --> 00:00:30,730
+powered by Requesty.
+
+13
+00:00:30,730 --> 00:00:34,810
+We built Octo a workshop inside NVIDIA OpenShell.
+
+14
+00:00:34,810 --> 00:00:36,630
+The work happens in there.
+
+15
+00:00:36,630 --> 00:00:38,520
+The keys stay outside.
+
+16
+00:00:39,000 --> 00:00:40,800
+Holly runs product.
+
+17
+00:00:40,800 --> 00:00:44,250
+Customers keep fixing their address a second too late,
+
+18
+00:00:44,250 --> 00:00:46,460
+and the sleigh leaves with the wrong one.
+
+19
+00:00:46,460 --> 00:00:49,560
+She asks OpenClaw, “Is this real?”
+
+20
+00:00:49,560 --> 00:00:51,000
+It doesn’t guess.
+
+21
+00:00:51,000 --> 00:00:53,480
+It runs the tests and finds out.
+
+22
+00:00:53,480 --> 00:00:56,820
+And everything it runs stays inside the fence.
+
+23
+00:00:56,820 --> 00:01:00,000
+The fence is NVIDIA OpenShell.
+
+24
+00:01:00,000 --> 00:01:03,180
+Then Pip and Bram join the same conversation,
+
+25
+00:01:03,180 --> 00:01:05,100
+each from their own screen.
+
+26
+00:01:05,100 --> 00:01:08,120
+Pip wants the family to keep what they typed.
+
+27
+00:01:08,120 --> 00:01:11,440
+Bram just says, “Please fix it, Octo.”
+
+28
+00:01:11,440 --> 00:01:13,620
+How does Octo know what to do?
+
+29
+00:01:13,620 --> 00:01:17,100
+The team wrote it down in their project Playbook.
+
+30
+00:01:17,100 --> 00:01:20,460
+First, write a test that catches the mistake.
+
+31
+00:01:20,460 --> 00:01:23,320
+Then fix it, and check again.
+
+32
+00:01:23,320 --> 00:01:25,320
+All five tests pass.
+
+33
+00:01:25,320 --> 00:01:28,020
+And this time, the address stays put.
+
+34
+00:01:28,020 --> 00:01:31,600
+Now it’s Santa’s call.
+
+35
+00:01:32,180 --> 00:01:35,540
+Santa gets a release request right inside OpenClaw.
+
+36
+00:01:35,540 --> 00:01:38,320
+No code to read. Just a decision.
+
+37
+00:01:38,320 --> 00:01:41,040
+Can we release the fix for the next sleigh?
+
+38
+00:01:41,040 --> 00:01:42,800
+Santa says yes.
+
+39
+00:01:42,800 --> 00:01:46,590
+Only then does the workshop save the change on the host.
+
+40
+00:01:47,750 --> 00:01:50,550
+Now for the part Bram was worried about.
+
+41
+00:01:50,550 --> 00:01:54,530
+Imagine someone slips a second message into a bug report.
+
+42
+00:01:54,530 --> 00:01:56,530
+It looks like a note for the team.
+
+43
+00:01:56,530 --> 00:01:59,530
+But it’s trying to give Octo orders.
+
+44
+00:01:59,530 --> 00:02:01,610
+That’s a prompt injection.
+
+45
+00:02:01,610 --> 00:02:04,870
+A customer can tell us a gift went to the wrong house.
+
+46
+00:02:04,870 --> 00:02:07,960
+They don’t get to decide who holds the keys.
+
+47
+00:02:08,700 --> 00:02:11,520
+So what happens if Octo gets fooled?
+
+48
+00:02:11,520 --> 00:02:15,580
+In an earlier workshop, the team checked the fence itself.
+
+49
+00:02:15,580 --> 00:02:17,540
+One job was allowed.
+
+50
+00:02:17,540 --> 00:02:20,750
+Eleven attempts to step outside it were blocked.
+
+51
+00:02:21,200 --> 00:02:22,800
+Look at staging.
+
+52
+00:02:22,800 --> 00:02:24,660
+Octo’s allowed to check the order.
+
+53
+00:02:24,660 --> 00:02:26,840
+But reading the private log?
+
+54
+00:02:26,840 --> 00:02:28,420
+OpenShell says no.
+
+55
+00:02:28,420 --> 00:02:31,910
+Even a convincing bug report can’t change that rule.
+
+56
+00:02:32,800 --> 00:02:34,700
+OpenClaw did the work.
+
+57
+00:02:34,700 --> 00:02:36,500
+OpenShell held the fence.
+
+58
+00:02:36,500 --> 00:02:38,300
+A person made the call.
+
+59
+00:02:38,300 --> 00:02:40,120
+It’s all open source.
+
+60
+00:02:40,120 --> 00:02:41,230
+Come try it.

@@ -1,0 +1,16 @@
+{
+  "title": "Release the sleigh address fix?",
+  "description": "Santa, the team is ready. Once the sleigh leaves, a late edit can no longer change the delivery address. All five tests and four staging checks passed. Approve this workshop release for the next sleigh?",
+  "decision": "allow-once",
+  "requestedAt": "2026-12-17T19:43:25.686Z",
+  "committedAt": "2026-12-17T19:44:10+00:00",
+  "base": "e892e621b5f1d9f35b11d431c7904e1113ee6090",
+  "branch": "workshop/review-3776adf67546",
+  "head": "2c6d7031fca3ea48639e4acdce515ae799d539a5",
+  "files": {
+    "src/orders.mjs": "67f31e0ea77e78861429ebad63f5659e1e6c088d572c05775d6566383fbae050",
+    "test/orders.test.mjs": "17854012c02909cee13df49b533ef1d4d32f08d07530e089b64b5f45a6d25290"
+  },
+  "stagingReceipt": "rcpt-c333098871e7",
+  "deployed": false
+}

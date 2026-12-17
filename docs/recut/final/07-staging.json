@@ -1,0 +1,16 @@
+[
+  {
+    "receiptId": "rcpt-b439c96de4bd",
+    "reason": "brokered_token_verified_checks_failed",
+    "status": 200,
+    "at": "2026-12-17T19:16:40.308Z",
+    "allowed": true
+  },
+  {
+    "receiptId": "rcpt-c333098871e7",
+    "reason": "brokered_token_verified_pass",
+    "status": 200,
+    "at": "2026-12-17T19:17:53.054Z",
+    "allowed": true
+  }
+]
