@@ -1,6 +1,7 @@
 ---
 title: "Octogee OpenShell Workshop: Zero-Key Multiplayer Software Factory Fenced by NVIDIA OpenShell"
 published: false
+cover_image: https://raw.githubusercontent.com/octogee-ai/octogee-openshell-workshop/main/docs/assets/hero-glass-box.png
 tags: openclawchallenge, openclaw, openshell, security
 ---
 
@@ -47,8 +48,10 @@ OpenShell Sandbox (non-root sandbox user, /sandbox RW only)
 
 ## Demo
 
-<!-- Replace with embedded demo video URL (YouTube / Loom / DEV video) before publishing -->
-**[INSERT 2.5-MINUTE DEMO VIDEO LINK HERE]**
+<!-- Optional: if you also upload Octogee-Workshop-v4.mp4 to YouTube, replace the image link below with {% youtube YOUR_VIDEO_ID %} for inline playback on DEV.to -->
+[![Watch the 2m50s 1080p60 Demo Video — Octogee OpenShell Workshop](https://raw.githubusercontent.com/octogee-ai/octogee-openshell-workshop/main/docs/assets/hero-glass-box.png)](https://github.com/octogee-ai/octogee-openshell-workshop/releases/download/v0.1.0/Octogee-Workshop-v4.mp4)
+
+**[▶ Watch / Download the 2m50s 1080p60 Demo Film (`Octogee-Workshop-v4.mp4`)](https://github.com/octogee-ai/octogee-openshell-workshop/releases/download/v0.1.0/Octogee-Workshop-v4.mp4)** *(hosted on [GitHub Release `v0.1.0`](https://github.com/octogee-ai/octogee-openshell-workshop/releases/tag/v0.1.0))*
 
 ### Live 12-Probe Pen-Test Output (Ubuntu 24.04, Linux 7.0 Landlock, OpenShell `0.1.9`, OpenClaw `2026.12.13`)
 
