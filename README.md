@@ -1,5 +1,9 @@
 # Octogee OpenShell Workshop
 
+[![CI](https://github.com/octogee-ai/octogee-openshell-workshop/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/octogee-ai/octogee-openshell-workshop/actions/workflows/ci.yml)
+[![MIT License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Upstream PR](https://img.shields.io/badge/octogee--cloud-PR%20%231443-10b981)](https://github.com/octogee-ai/octogee-cloud/pull/1443)
+
 **Zero-Key Multiplayer Software Factory — powered by OpenClaw + Requesty and fenced by NVIDIA OpenShell.**
 
 Built for **[OpenClaw Challenge: Round 2](https://dev.to/challenges/openclaw-2026-12-16)** (🧝 *Workshop Wonders* + 🛡️ *North Pole Security: Best Implementation of NVIDIA OpenShell*), with reusable OpenShell + Mattermost connector support contributed directly upstream in **[octogee-ai/octogee-cloud#1443](https://github.com/octogee-ai/octogee-cloud/pull/1443)** (MIT, 31/31 CI checks green).
@@ -84,7 +88,7 @@ Open the printed **Workshop Console** URL, paste the printed `WORKSHOP_UI_TOKEN`
 | `redteam/grinch-suite.mjs` | Live **12-probe Pen-Test Suite** (terminal scorecard + JSON receipt) |
 | `docker-compose.mattermost.yml` | 100% self-hosted Mattermost Team Edition + Postgres (zero SaaS accounts) |
 | `scripts/` | `setup-linux-vm.sh`, `bootstrap-mattermost.sh`, and `run-demo-stack.sh` |
-| `docs/` | **[onboarding.md](docs/onboarding.md)**, **[astra-storyboard.md](docs/astra-storyboard.md)**, **[demo-video-script.md](docs/demo-video-script.md)**, **[dev-to-submission.md](docs/dev-to-submission.md)** |
+| `docs/` | **[onboarding.md](docs/onboarding.md)**, **[live-pentest-receipt-2026-12-16.json](docs/live-pentest-receipt-2026-12-16.json)** (real 12/12 Linux proof), **[astra-storyboard.md](docs/astra-storyboard.md)**, **[dev-to-submission.md](docs/dev-to-submission.md)** |
 | `tests/workshop.test.mjs` | Automated unit tests for policy YAML, staging broker, host Git isolation, 12-probe evaluator, and Console UI auth |
 
 ---

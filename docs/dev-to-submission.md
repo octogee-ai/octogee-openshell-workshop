@@ -78,6 +78,7 @@ OpenShell Sandbox (non-root sandbox user, /sandbox RW only)
 And when `verify-staging.mjs` runs inside the sandbox:
 - Inside OpenShell: `IN_SANDBOX_TOKEN=openshell:resolve:env:v10182746488962724259_STAGING_API_TOKEN`
 - On the host staging server: `HTTP 200` — `credentialMode: "brokered-bearer-verified"` (`[ALLOWED] POST /v1/staging/verify status=200 ua="node"`)
+- **Full Raw 12/12 Pen-Test JSON Receipt:** [docs/live-pentest-receipt-2026-12-16.json](https://github.com/octogee-ai/octogee-openshell-workshop/blob/main/docs/live-pentest-receipt-2026-12-16.json)
 
 ## Track
 
