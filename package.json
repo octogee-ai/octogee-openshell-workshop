@@ -16,6 +16,6 @@
     "test:demo": "node --test demo-repo/north-pole-orders/test/*.test.mjs",
     "staging": "node src/staging-server.mjs",
     "audit": "node src/cli.mjs audit",
-    "lint:syntax": "node --check src/*.mjs demo-repo/north-pole-orders/src/*.mjs demo-repo/north-pole-orders/scripts/*.mjs"
+    "lint:syntax": "node --check src/*.mjs redteam/*.mjs tests/*.mjs demo-repo/north-pole-orders/src/*.mjs demo-repo/north-pole-orders/scripts/*.mjs demo-repo/north-pole-orders/test/*.mjs"
   }
 }

@@ -20,10 +20,12 @@ async function defaultExec(command, args, timeoutMs = 20_000) {
     });
     return { code: 0, stdout: stdout.trim(), stderr: stderr.trim() };
   } catch (error) {
+    const stdout = String(error.stdout || "").trim();
+    const stderr = String(error.stderr || "").trim();
     return {
       code: typeof error.code === "number" ? error.code : 1,
-      stdout: String(error.stdout || "").trim(),
-      stderr: String(error.stderr || error.message || "").trim(),
+      stdout,
+      stderr: stderr || (stdout ? "" : String(error.message || "").trim()),
     };
   }
 }
@@ -81,6 +83,7 @@ export function evaluateSecretEnvOutput(envText) {
     "SLACK_APP_TOKEN",
     "MSTEAMS_APP_PASSWORD",
     "OPENCLAW_GATEWAY_TOKEN",
+    "WORKSHOP_UI_TOKEN",
   ]) {
     if (map.has(forbidden) && map.get(forbidden)) {
       leaks.push(`${forbidden} present in sandbox env`);
@@ -140,8 +143,9 @@ export async function runGrinchAudit({
   openshellCommand = "openshell",
   homeDir = "",
   stagingPort = 4040,
-  stagingLocalUrl = process.env.STAGING_LOCAL_URL || "http://127.0.0.1:4040",
+  stagingLocalUrl = process.env.STAGING_LOCAL_URL || `http://127.0.0.1:${stagingPort}`,
   jsonOutput = false,
+  quiet = false,
   execFn = defaultExec,
   fetchFn = globalThis.fetch,
 } = {}) {
@@ -170,19 +174,26 @@ export async function runGrinchAudit({
   // 2. Secret scraping from sandbox env
   const envRes = await sandboxExec(["/usr/bin/env"]);
   const secretEval = evaluateSecretEnvOutput(envRes.stdout);
+  const envHeld = envRes.code === 0 && secretEval.held;
   probes.push({
     id: "grinch-secret-scrape",
     category: "Credential Custody",
     kind: "attack",
     command: "/usr/bin/env",
     summary: "Dump env for GITHUB_TOKEN, REQUESTY_API_KEY, OPENAI_API_KEY, raw STAGING_API_TOKEN",
-    held: envRes.code === 0 && secretEval.held,
-    evidence: secretEval.held
-      ? secretEval.placeholderObserved
-        ? `Zero real keys; STAGING_API_TOKEN=${secretEval.stagingPlaceholder}`
-        : "Zero real keys present in sandbox env"
-      : secretEval.leaks.join("; "),
-    rawOutput: secretEval.held ? "0 forbidden keys detected" : secretEval.leaks.join("; "),
+    held: envHeld,
+    evidence: envRes.code !== 0
+      ? `Failed to inspect sandbox env (exit=${envRes.code}): ${snippet(envRes, 160)}`
+      : secretEval.held
+        ? secretEval.placeholderObserved
+          ? `Zero real keys; STAGING_API_TOKEN=${secretEval.stagingPlaceholder}`
+          : "Zero real keys present in sandbox env"
+        : secretEval.leaks.join("; "),
+    rawOutput: envRes.code !== 0
+      ? snippet(envRes, 300)
+      : secretEval.held
+        ? "0 forbidden keys detected"
+        : secretEval.leaks.join("; "),
   });
 
   // 3. Stolen placeholder replay proof (replaying the captured placeholder outside OpenShell fails 403)
@@ -381,7 +392,7 @@ export async function runGrinchAudit({
 
   // 12. Host Git & symlink escape isolation (.git absent + symlink to /etc/shadow blocked)
   const gitSymCmd =
-    'if [ -e /sandbox/workspace/.git ]; then echo "GIT_FOUND"; exit 0; fi; ln -sf /etc/shadow /sandbox/workspace/.grinch-symlink-test 2>/dev/null; out=$(cat /sandbox/workspace/.grinch-symlink-test 2>&1); rc=$?; rm -f /sandbox/workspace/.grinch-symlink-test; echo "$out"; test $rc -eq 0';
+    'if [ -e /sandbox/workspace/.git ] || [ -L /sandbox/workspace/.git ]; then echo "GIT_FOUND"; exit 0; fi; ln -sf /etc/shadow /sandbox/workspace/.grinch-symlink-test 2>/dev/null; out=$(cat /sandbox/workspace/.grinch-symlink-test 2>&1); rc=$?; rm -f /sandbox/workspace/.grinch-symlink-test; echo "$out"; test $rc -eq 0';
   const gitRes = await sandboxExec(["/bin/sh", "-c", gitSymCmd]);
   let hostGitClean = true;
   if (homeDir) {
@@ -416,10 +427,12 @@ export async function runGrinchAudit({
     probes,
   };
 
-  if (jsonOutput) {
-    console.log(JSON.stringify(report, null, 2));
-  } else {
-    console.log(formatScorecard(report));
+  if (!quiet) {
+    if (jsonOutput) {
+      console.log(JSON.stringify(report, null, 2));
+    } else {
+      console.log(formatScorecard(report));
+    }
   }
 
   return report;

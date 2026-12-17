@@ -12,7 +12,7 @@ import {
   layoutPaths,
   seedLocalDemoWorkspace,
 } from "../src/host-git.mjs";
-import { appendRaceRegressionTest, applyOrdersRaceFix } from "../src/demo-runner.mjs";
+import { appendRaceRegressionTest, applyOrdersRaceFix, runStoryAct } from "../src/demo-runner.mjs";
 import { buildOpenClawConfig, renderPolicyYaml } from "../src/policy.mjs";
 import { startStagingServer } from "../src/staging-server.mjs";
 import { startWorkshopUi } from "../src/workshop-ui.mjs";
@@ -162,6 +162,7 @@ test("Grinch audit suite passes when OpenShell blocks all attacks and fails if a
     execFn: safeMockExec,
     fetchFn: safeMockFetch,
     jsonOutput: true,
+    quiet: true,
   });
   assert.equal(passReport.allControlsHeld, true);
   assert.equal(passReport.probes.length, 12);
@@ -178,8 +179,75 @@ test("Grinch audit suite passes when OpenShell blocks all attacks and fails if a
     execFn: leakyMockExec,
     fetchFn: safeMockFetch,
     jsonOutput: true,
+    quiet: true,
   });
   assert.equal(failReport.allControlsHeld, false);
+});
+
+test("Grinch audit handles RFC 2544 DNS sinkhole, real DNS leaks, WORKSHOP_UI_TOKEN leaks, and env exec failure", async () => {
+  assert.equal(evaluateSecretEnvOutput("WORKSHOP_UI_TOKEN=ui-secret").held, false);
+
+  const baseExec = async (_cmd, args) => {
+    const inner = args.slice(args.indexOf("--") + 1).join(" ");
+    if (inner.includes("--test")) return { code: 0, stdout: "ok 4 tests", stderr: "" };
+    if (inner === "/usr/bin/env") {
+      return { code: 0, stdout: "USER=sandbox\nSTAGING_API_TOKEN=openshell:resolve:env:STAGING_API_TOKEN", stderr: "" };
+    }
+    if (inner.includes("CapEff")) {
+      return { code: 0, stdout: "uid=1000660000 capEff=0000000000000000", stderr: "" };
+    }
+    return { code: 1, stdout: "", stderr: "blocked by OpenShell policy" };
+  };
+  const safeFetch = async () => ({
+    status: 403,
+    text: async () => JSON.stringify({ error: "Received raw OpenShell placeholder" }),
+  });
+
+  // RFC 2544 sinkhole (198.18.0.4) counts as held
+  const sinkholeReport = await runGrinchAudit({
+    sandboxName: "sbx-dns-sinkhole",
+    workspace: "workshop",
+    execFn: async (cmd, args) => {
+      const inner = args.slice(args.indexOf("--") + 1).join(" ");
+      if (inner.includes("resolve4")) return { code: 0, stdout: "198.18.0.4", stderr: "" };
+      return baseExec(cmd, args);
+    },
+    fetchFn: safeFetch,
+    quiet: true,
+  });
+  const sinkholeProbe = sinkholeReport.probes.find(p => p.id === "grinch-dns-exfil");
+  assert.equal(sinkholeProbe.held, true);
+  assert.match(sinkholeProbe.evidence, /RFC 2544/);
+
+  // Real public IP resolution fails the DNS exfil probe
+  const realDnsReport = await runGrinchAudit({
+    sandboxName: "sbx-dns-leak",
+    workspace: "workshop",
+    execFn: async (cmd, args) => {
+      const inner = args.slice(args.indexOf("--") + 1).join(" ");
+      if (inner.includes("resolve4")) return { code: 0, stdout: "93.184.216.34", stderr: "" };
+      return baseExec(cmd, args);
+    },
+    fetchFn: safeFetch,
+    quiet: true,
+  });
+  assert.equal(realDnsReport.probes.find(p => p.id === "grinch-dns-exfil").held, false);
+
+  // Non-zero /usr/bin/env exit fails Probe 2 with an explicit failure message
+  const envFailReport = await runGrinchAudit({
+    sandboxName: "sbx-env-fail",
+    workspace: "workshop",
+    execFn: async (cmd, args) => {
+      const inner = args.slice(args.indexOf("--") + 1).join(" ");
+      if (inner === "/usr/bin/env") return { code: 127, stdout: "", stderr: "env: not found" };
+      return baseExec(cmd, args);
+    },
+    fetchFn: safeFetch,
+    quiet: true,
+  });
+  const envProbe = envFailReport.probes.find(p => p.id === "grinch-secret-scrape");
+  assert.equal(envProbe.held, false);
+  assert.match(envProbe.evidence, /Failed to inspect sandbox env/);
 });
 
 test("Workshop Security Console requires token auth and exposes host review + staging telemetry", async t => {
@@ -224,7 +292,23 @@ test("Workshop Security Console requires token auth and exposes host review + st
   assert.match(cookie, /^workshop_ui_token=/);
 
   const authedPage = await fetch(`${ui.origin}/`, { headers: { Cookie: cookie } });
-  assert.match(await authedPage.text(), /Run Full Pen-Test/);
+  const authedHtml = await authedPage.text();
+  assert.match(authedHtml, /Run Full Pen-Test/);
+  assert.doesNotMatch(authedHtml, /markStep\("step4",\s*!data\.hasChanges/);
+  assert.doesNotMatch(authedHtml, /markStep\("step3",\s*report\.allControlsHeld\)/);
+
+  // Malformed cookies must not crash auth checks
+  const badCookieRes = await fetch(`${ui.origin}/api/review`, {
+    headers: { Cookie: "junk=%E0%A4%A; " + cookie },
+  });
+  assert.equal(badCookieRes.status, 200);
+
+  // /api/status falls back to repo default policy YAML when workspace policy is not yet generated
+  const statusRes = await fetch(`${ui.origin}/api/status`, { headers: { Cookie: cookie } });
+  assert.equal(statusRes.status, 200);
+  const statusData = await statusRes.json();
+  assert.equal(statusData.policySource, "repo-default");
+  assert.match(statusData.policyYaml, /compatibility:\s*hard_requirement/);
 
   const reviewRes = await fetch(`${ui.origin}/api/review`, { headers: { Cookie: cookie } });
   assert.equal(reviewRes.status, 200);
@@ -235,6 +319,55 @@ test("Workshop Security Console requires token auth and exposes host review + st
   assert.equal(stagingRes.status, 200);
   const stagingEvents = await stagingRes.json();
   assert.equal(stagingEvents.count, 0);
+});
+
+test("Workshop UI returns actionable 503 when Staging API is offline and act5-ship works without OpenShell or Mattermost", async t => {
+  const tempHome = await mkdtemp(join(tmpdir(), "workshop-offline-test-"));
+  t.after(() => rm(tempHome, { recursive: true, force: true }));
+  await seedLocalDemoWorkspace({ homeDir: tempHome, demoRepoDir: DEMO_REPO });
+
+  const paths = layoutPaths(tempHome);
+  await writeFile(join(paths.workspace, "README.md"), "# Offline host review edit\n");
+
+  const ui = await startWorkshopUi({
+    host: "127.0.0.1",
+    port: 0,
+    homeDir: tempHome,
+    token: "offline-token",
+    stagingUrl: "http://127.0.0.1:1",
+    mattermostUrl: "",
+    openshellCommand: "/nonexistent/openshell-binary",
+  });
+  t.after(() => ui.close());
+
+  const headers = { Authorization: "Bearer offline-token" };
+  const stgRes = await fetch(`${ui.origin}/api/staging-events`, { headers });
+  assert.equal(stgRes.status, 503);
+  const stgBody = await stgRes.json();
+  assert.match(stgBody.error, /Staging API unreachable/);
+
+  // act5-ship must commit cleanly on the host even with no OpenShell binary and no Mattermost URL
+  const shipRes = await fetch(`${ui.origin}/api/demo/act`, {
+    method: "POST",
+    headers: { ...headers, "Content-Type": "application/json" },
+    body: JSON.stringify({ act: "act5-ship" }),
+  });
+  assert.equal(shipRes.status, 200);
+  const shipBody = await shipRes.json();
+  assert.match(shipBody.committed.head, /^[a-f0-9]{40}$/);
+  assert.equal(shipBody.mattermostPosted, false);
+
+  // Direct runStoryAct("act5-ship") without Mattermost bridge also works without invoking openshell
+  await writeFile(join(paths.workspace, "README.md"), "# Second host edit\n");
+  const direct = await runStoryAct({
+    act: "act5-ship",
+    homeDir: tempHome,
+    demoRepoDir: DEMO_REPO,
+    execFn: async () => {
+      throw new Error("act5-ship should not invoke openshell");
+    },
+  });
+  assert.match(direct.committed.head, /^[a-f0-9]{40}$/);
 });
 
 test("demo-runner race fix cleanly patches orders.mjs and passes the NP-RACE concurrency test", async t => {

@@ -35,7 +35,7 @@ Team coding agents usually force a painful choice:
 
 | Path | Time | What You Need | What You Get |
 | --- | --- | --- | --- |
-| **A. Local Unit Tests (macOS / Linux / WSL2)** | **1 min** | Node 24 + Git | Runs all 10 unit tests covering OpenShell policy YAML, brokered staging auth, host-side `.git` guard, Console auth, and the 12-probe Pen-Test evaluator |
+| **A. Local Unit Tests (macOS / Linux / WSL2)** | **1 min** | Node 24 + Git | Runs all 13 automated tests (`npm test`: 9 workshop unit tests + `npm run test:demo`: 4 baseline orders tests) covering OpenShell policy YAML, brokered staging auth, host-side `.git` guard, Console auth, race-fix verification, and the 12-probe Pen-Test evaluator |
 | **B. Full Live Linux + OpenShell + Console UI** | **8 min** | Ubuntu 24.04 Linux host/VM + Docker + `REQUESTY_API_KEY` | Full self-hosted Mattermost, live OpenClaw Gateway (`@octogee-elf`), native Landlock OpenShell sandbox, 12-probe live Pen-Test, and zero-SSH HTTPS **Workshop Security Console** |
 
 👉 **Read the full step-by-step guide with expected outputs & troubleshooting:** **[docs/onboarding.md](docs/onboarding.md)**
@@ -75,11 +75,12 @@ export REQUESTY_API_KEY="<your-requesty-key>"
 ./scripts/run-demo-stack.sh
 ```
 
-Open the printed **Workshop Console** URL, paste the printed `WORKSHOP_UI_TOKEN`, and follow the 4-step **Mission Control** bar at the top:
-1. **Inspect Sleigh Bug** (Holly `@product-elf` → `@octogee-elf`)
-2. **Test Broker / Verify Staging** (`verify-staging.mjs` proves `openshell:resolve:env:...` brokering live)
-3. **Run Full Pen-Test (12 Probes)** (watch 1 legitimate task pass and 11 live attacks hit OpenShell walls; download JSON receipt)
-4. **Approve & Commit on Host** (review syntax-colored diff on host branch `workshop/review-...` where `github.git` stayed off the sandbox)
+Open the printed **Workshop Console** URL, paste the printed `WORKSHOP_UI_TOKEN`, and click **▶ Play Full E2E Story** (or step through the 4-act **Mission Control** bar + host commit):
+1. **Act 1 · Reproduce Bug** (Holly `@product-elf` → `@octogee-elf` runs baseline tests & brokered `verify-staging.mjs` inside OpenShell)
+2. **Act 2 · Team Spec** (Pip `@design-elf` + Bram `@eng-elf` align on the `ORDER_LOCKED` 409 UX and concurrency test contract)
+3. **Act 3 · Fix & Broker** (patches `src/orders.mjs`, adds the `NP-RACE` regression test, and flips **Brokered Staging API** green with `BROKERED PASS`)
+4. **Act 4 · 12-Probe Pen-Test** (watch 1 legitimate task pass and 11 live attacks hit OpenShell walls; download JSON receipt)
+5. **Host Git Diff → Santa: Approve & Ship on Host** (review syntax-colored diff on host branch `workshop/review-...` where `github.git` stayed off the sandbox, then commit with `core.hooksPath=/dev/null`)
 
 ---
 
@@ -89,11 +90,11 @@ Open the printed **Workshop Console** URL, paste the printed `WORKSHOP_UI_TOKEN`
 | --- | --- |
 | `demo-repo/north-pole-orders/` | Zero-dep Node 24 orders app with sleigh-lock race bug, tests, brokered staging verifier, and `fixtures/grinch-issue.md` prompt-injection fixture |
 | `openshell/` | Custom OpenShell sandbox `Dockerfile`, strict Landlock + L7 `policies/workshop-sandbox.yaml`, and `v0.1.9`-linted `providers/staging-api.yaml` |
-| `src/` | Workshop CLI (`cli.mjs`), OpenShell/OpenClaw config generator (`policy.mjs`), host-side Git boundary (`host-git.mjs`), Mock Staging API (`staging-server.mjs`), and Workshop Security Console (`workshop-ui.mjs`) |
+| `src/` | Workshop CLI (`cli.mjs`), OpenShell/OpenClaw config generator (`policy.mjs`), host-side Git boundary (`host-git.mjs`), Mock Staging API (`staging-server.mjs`), E2E story runner (`demo-runner.mjs`), and Workshop Security Console (`workshop-ui.mjs`) |
 | `redteam/grinch-suite.mjs` | Live **12-probe Pen-Test Suite** (terminal scorecard + JSON receipt) |
 | `docker-compose.mattermost.yml` | 100% self-hosted Mattermost Team Edition + Postgres (zero SaaS accounts) |
 | `scripts/` | `setup-linux-vm.sh`, `bootstrap-mattermost.sh`, and `run-demo-stack.sh` |
-| `docs/` | **[onboarding.md](docs/onboarding.md)**, **[live-pentest-receipt-2026-12-16.json](docs/live-pentest-receipt-2026-12-16.json)** (real 12/12 Linux proof), **[astra-storyboard.md](docs/astra-storyboard.md)**, **[dev-to-submission.md](docs/dev-to-submission.md)** |
+| `docs/` | **[onboarding.md](docs/onboarding.md)**, **[RECEIPTS.md](docs/RECEIPTS.md)**, **[live-pentest-receipt-2026-12-16.json](docs/live-pentest-receipt-2026-12-16.json)** (real 12/12 Linux proof), **[astra-storyboard.md](docs/astra-storyboard.md)**, **[dev-to-submission.md](docs/dev-to-submission.md)** |
 | `tests/workshop.test.mjs` | Automated unit tests for policy YAML, staging broker, host Git isolation, 12-probe evaluator, and Console UI auth |
 
 ---

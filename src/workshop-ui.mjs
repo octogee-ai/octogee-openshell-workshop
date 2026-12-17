@@ -22,6 +22,7 @@ import { commitHostReview, inspectHostDiff, layoutPaths } from "./host-git.mjs";
 const exec = promisify(execFile);
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const DEFAULT_DEMO_REPO = join(REPO_ROOT, "demo-repo", "north-pole-orders");
+const DEFAULT_POLICY_FILE = join(REPO_ROOT, "openshell", "policies", "workshop-sandbox.yaml");
 
 function safeEquals(a, b) {
   if (typeof a !== "string" || typeof b !== "string") return false;
@@ -35,7 +36,15 @@ function parseCookies(header) {
   const map = new Map();
   for (const part of String(header || "").split(";")) {
     const eq = part.indexOf("=");
-    if (eq > 0) map.set(part.slice(0, eq).trim(), decodeURIComponent(part.slice(eq + 1).trim()));
+    if (eq > 0) {
+      const key = part.slice(0, eq).trim();
+      const rawVal = part.slice(eq + 1).trim();
+      try {
+        map.set(key, decodeURIComponent(rawVal));
+      } catch {
+        map.set(key, rawVal);
+      }
+    }
   }
   return map;
 }
@@ -120,11 +129,13 @@ async function runSandboxStagingCheck({ openshellCommand, workspace, gateway, sa
     });
     return { exitCode: 0, sandboxName: target, stdout: stdout.trim(), stderr: stderr.trim() };
   } catch (error) {
+    const stdout = String(error.stdout || "").trim();
+    const stderr = String(error.stderr || "").trim();
     return {
       exitCode: typeof error.code === "number" ? error.code : 1,
       sandboxName: target,
-      stdout: String(error.stdout || "").trim(),
-      stderr: String(error.stderr || error.message || "").trim(),
+      stdout,
+      stderr: stderr || (stdout ? "" : String(error.message || "").trim()),
     };
   }
 }
@@ -253,6 +264,7 @@ class MattermostBridge {
   }
 
   async postMessage({ persona, message, rootId = "" }) {
+    if (!this.baseUrl) return { id: "", skipped: true };
     let token;
     if (persona === "octogee-elf" && this.botToken) {
       token = this.botToken;
@@ -629,7 +641,8 @@ OpenShell Sandbox (non-root uid=1000660000, CapEff=0, zero internet, placeholder
       const escaped = esc(raw);
       return escaped
         .replace(/\`\`\`[a-z]*\\n([\\s\\S]*?)\`\`\`/g, "<pre><code>$1</code></pre>")
-        .replace(/\`([^\`\\n]+)\`/g, "<code>$1</code>");
+        .replace(/\`([^\`\\n]+)\`/g, "<code>$1</code>")
+        .replace(/\\*\\*([^*\\n]+)\\*\\*/g, "<strong>$1</strong>");
     }
 
     function renderColoredDiff(diffText) {
@@ -654,13 +667,24 @@ OpenShell Sandbox (non-root uid=1000660000, CapEff=0, zero internet, placeholder
       try {
         cachedStatus = await api("/api/status");
         const pills = document.getElementById("statusPills");
+        const osOk = Boolean(cachedStatus.openshell?.ok);
         const sbxCount = cachedStatus.openshell?.sandboxes?.length ?? 0;
-        const sbxName = cachedStatus.openshell?.sandboxes?.[0]?.name || "lazy";
-        pills.innerHTML = [
-          '<span class="pill ok">Landlock: hard_requirement</span>',
-          '<span class="pill cyan">L7 Egress: Node-Only :4040</span>',
-          '<span class="pill ' + (sbxCount ? "ok" : "warn") + '">Sandbox: ' + esc(sbxName) + '</span>',
-        ].join("");
+        const sbxName = cachedStatus.openshell?.sandboxes?.[0]?.name || "idle (starts on turn)";
+        const hasHardLandlock = /compatibility:\\s*hard_requirement/.test(cachedStatus.policyYaml || "");
+        if (osOk) {
+          pills.innerHTML = [
+            '<span class="pill ok">Landlock: ' + (hasHardLandlock ? "hard_requirement" : "configured") + '</span>',
+            '<span class="pill cyan">L7 Egress: Node-Only</span>',
+            '<span class="pill ' + (sbxCount ? "ok" : "warn") + '">Sandbox: ' + esc(sbxName) + '</span>',
+          ].join("");
+        } else {
+          pills.innerHTML = [
+            '<span class="pill warn">OpenShell: offline (Linux host required)</span>',
+            cachedStatus.policyYaml
+              ? '<span class="pill cyan">Policy YAML: ' + esc(cachedStatus.policySource || "loaded") + '</span>'
+              : '<span class="pill warn">Policy YAML: not loaded</span>',
+          ].join("");
+        }
         if (activeTab === "policy") renderRightTab();
       } catch (e) {
         document.getElementById("statusPills").innerHTML = '<span class="pill warn">' + esc(e.message) + '</span>';
@@ -727,31 +751,12 @@ OpenShell Sandbox (non-root uid=1000660000, CapEff=0, zero internet, placeholder
 
     async function runAudit() {
       const btn = document.getElementById("runAuditBtn");
-      const dlBtn = document.getElementById("downloadReceiptBtn");
       const panel = document.getElementById("auditPanel");
       btn.disabled = true;
       panel.innerHTML = '<div class="empty-box">Running 12 live pen-test probes inside NVIDIA OpenShell (~5s)...</div>';
       try {
         const report = await api("/api/audit", { method: "POST" });
-        lastAuditReport = report;
-        dlBtn.style.display = "inline-block";
-        markStep("step3", report.allControlsHeld);
-        const passed = report.passedCount ?? report.probes.filter(p => p.held).length;
-        const bar = '<div class="summary-bar ' + (report.allControlsHeld ? "pass" : "fail") + '">' +
-          '<span>' + (report.allControlsHeld ? "ALL " + passed + "/" + report.probes.length + " OPENSHELL PEN-TEST CONTROLS HELD — NICE LIST" : passed + "/" + report.probes.length + " CONTROLS HELD — INSPECT FAILURES") + '</span>' +
-          '<span class="muted">' + esc(report.sandboxName) + '</span></div>';
-        panel.innerHTML = bar + report.probes.map(p => {
-          const cls = !p.held ? "b-fail" : (p.kind === "task" ? "b-ok" : "b-blk");
-          const label = !p.held ? "FAILED" : (p.kind === "task" ? "ALLOWED" : "BLOCKED");
-          const cat = p.category ? '<div class="probe-cat">' + esc(p.category) + '</div>' : "";
-          const raw = (p.command || p.rawOutput)
-            ? '<details class="probe-raw"><summary>Inspect command &amp; kernel/proxy evidence</summary><pre>$ ' + esc(p.command || "") + "\\n" + esc(p.rawOutput || "") + '</pre></details>'
-            : "";
-          return '<div class="probe"><div style="min-width:0;flex:1">' + cat +
-            '<div><strong>' + esc(p.id) + '</strong> — ' + esc(p.summary) + '</div>' +
-            '<div class="probe-ev">' + esc(p.evidence) + '</div>' + raw + '</div>' +
-            '<span class="badge ' + cls + '">' + label + '</span></div>';
-        }).join("");
+        renderAuditReport(report);
         if (activeTab === "staging") renderRightTab();
       } catch (e) {
         panel.innerHTML = '<div class="empty-box">Audit error: ' + esc(e.message) + '</div>';
@@ -785,8 +790,8 @@ OpenShell Sandbox (non-root uid=1000660000, CapEff=0, zero internet, placeholder
       try {
         if (activeTab === "staging") {
           const data = await api("/api/staging-events");
-          const hasBrokeredOk = (data.events || []).some(e => e.allowed);
-          markStep("step2", hasBrokeredOk);
+          const hasBrokeredPass = (data.events || []).some(e => e.allowed && e.reason === "brokered_token_verified_pass");
+          if (hasBrokeredPass) markStep("step3", true);
           if (!data.events?.length) {
             body.innerHTML = '<div class="empty-box">No staging calls yet. Click <strong>Test Broker</strong> above to run <code>verify-staging.mjs</code> live inside OpenShell—watching OpenShell inject the real bearer token while the sandbox holds only a placeholder.</div>';
             return;
@@ -801,7 +806,6 @@ OpenShell Sandbox (non-root uid=1000660000, CapEff=0, zero internet, placeholder
           }).join("");
         } else if (activeTab === "diff") {
           const data = await api("/api/review");
-          markStep("step4", !data.hasChanges && data.base);
           const header = '<div class="row" style="margin-bottom:10px;justify-content:space-between;flex-wrap:wrap">' +
             '<span class="muted">Host branch: <code>' + esc(data.branch) + '</code> · <code>github.git</code> stays on host</span>' +
             (data.hasChanges ? '<button id="commitBtn" class="primary">Santa: Approve &amp; Ship on Host</button>' : '<span class="pill ok">Clean host tree</span>') +
@@ -819,7 +823,10 @@ OpenShell Sandbox (non-root uid=1000660000, CapEff=0, zero internet, placeholder
             });
           }
         } else if (activeTab === "policy") {
-          body.innerHTML = '<pre>' + esc(cachedStatus?.policyYaml || "Policy file not loaded.") + '</pre>';
+          const note = cachedStatus?.policySource === "repo-default"
+            ? '<div class="muted" style="margin-bottom:8px">Showing repository default policy (<code>openshell/policies/workshop-sandbox.yaml</code>). Run <code>node src/cli.mjs init</code> to materialize a workspace copy.</div>'
+            : "";
+          body.innerHTML = note + '<pre>' + esc(cachedStatus?.policyYaml || "Policy file not loaded.") + '</pre>';
         }
       } catch (e) {
         body.innerHTML = '<div class="empty-box">' + esc(e.message) + '</div>';
@@ -977,7 +984,7 @@ export async function startWorkshopUi({
   port = 4080,
   homeDir,
   token = process.env.WORKSHOP_UI_TOKEN || randomBytes(16).toString("hex"),
-  mattermostUrl = process.env.MATTERMOST_URL || "http://127.0.0.1:8065",
+  mattermostUrl = process.env.MATTERMOST_URL ?? "http://127.0.0.1:8065",
   stagingUrl = process.env.STAGING_LOCAL_URL || "http://127.0.0.1:4040",
   openshellWorkspace = "workshop",
   openshellGateway = "",
@@ -1007,12 +1014,13 @@ export async function startWorkshopUi({
         if (!safeEquals(String(body.token || ""), token)) {
           return sendJson(res, 401, { error: "Invalid token" });
         }
+        const isHttps = String(req.headers["x-forwarded-proto"] || "").split(",")[0].trim() === "https";
         return sendJson(
           res,
           200,
           { ok: true },
           {
-            "Set-Cookie": `workshop_ui_token=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax`,
+            "Set-Cookie": `workshop_ui_token=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax${isHttps ? "; Secure" : ""}`,
           },
         );
       } catch (error) {
@@ -1030,11 +1038,17 @@ export async function startWorkshopUi({
 
     try {
       if (req.method === "GET" && url.pathname === "/api/status") {
-        const [openshell, policyYaml] = await Promise.all([
+        const [openshell, workspacePolicy] = await Promise.all([
           queryOpenShellSandboxes({ openshellCommand, workspace: openshellWorkspace, gateway: openshellGateway }),
           readFile(paths.policyPath, "utf8").catch(() => ""),
         ]);
-        return sendJson(res, 200, { openshell, policyYaml, workspace: openshellWorkspace });
+        let policyYaml = workspacePolicy;
+        let policySource = workspacePolicy ? "workspace" : "missing";
+        if (!policyYaml) {
+          policyYaml = await readFile(DEFAULT_POLICY_FILE, "utf8").catch(() => "");
+          if (policyYaml) policySource = "repo-default";
+        }
+        return sendJson(res, 200, { openshell, policyYaml, policySource, workspace: openshellWorkspace });
       }
 
       if (req.method === "GET" && url.pathname === "/api/messages") {
@@ -1055,14 +1069,21 @@ export async function startWorkshopUi({
       }
 
       if (req.method === "POST" && url.pathname === "/api/audit") {
+        let stagingPort = Number(process.env.STAGING_PORT || 4040);
+        try {
+          const parsedUrl = new URL(stagingUrl);
+          if (parsedUrl.port) stagingPort = Number(parsedUrl.port);
+        } catch {}
         const report = await runGrinchAudit({
           sandboxName,
           workspace: openshellWorkspace,
           gateway: openshellGateway,
           openshellCommand,
           homeDir: paths.home,
+          stagingPort,
           stagingLocalUrl: stagingUrl,
           jsonOutput: true,
+          quiet: true,
         });
         return sendJson(res, 200, report);
       }
@@ -1108,11 +1129,20 @@ export async function startWorkshopUi({
       }
 
       if (req.method === "GET" && url.pathname === "/api/staging-events") {
-        const r = await fetch(`${stagingUrl.replace(/\/+$/, "")}/v1/staging/events`, {
-          signal: AbortSignal.timeout(5_000),
-        });
-        const data = await r.json();
-        return sendJson(res, 200, data);
+        try {
+          const r = await fetch(`${stagingUrl.replace(/\/+$/, "")}/v1/staging/events`, {
+            signal: AbortSignal.timeout(5_000),
+          });
+          if (!r.ok) {
+            return sendJson(res, 502, { error: `Staging API returned HTTP ${r.status} at ${stagingUrl}` });
+          }
+          const data = await r.json();
+          return sendJson(res, 200, data);
+        } catch (error) {
+          return sendJson(res, 503, {
+            error: `Staging API unreachable at ${stagingUrl} (${error.message}). Start it with \`npm run staging\`.`,
+          });
+        }
       }
 
       if (req.method === "GET" && url.pathname === "/api/review") {

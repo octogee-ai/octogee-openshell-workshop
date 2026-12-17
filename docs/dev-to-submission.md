@@ -127,7 +127,7 @@ npm run test:demo
 export REQUESTY_API_KEY="<your-requesty-api-key>"
 ./scripts/run-demo-stack.sh
 ```
-Open the printed **Workshop Console** URL (or `http://127.0.0.1:4080`), enter the printed `WORKSHOP_UI_TOKEN`, and click **Run Full E2E Cycle** (or step through Acts 1–5) + **Run 12-Probe Pen-Test**.
+Open the printed **Workshop Console** URL (or `http://127.0.0.1:4080`), enter the printed `WORKSHOP_UI_TOKEN`, and click **▶ Play Full E2E Story** (or step through Acts 1–4 + **Santa: Approve & Ship on Host**) + **Run Full Pen-Test**.
 
 ## Disclosures & Open-Source Credit
 

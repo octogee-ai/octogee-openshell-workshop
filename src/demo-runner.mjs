@@ -58,10 +58,12 @@ async function runCmd(command, args, timeoutMs = 25_000) {
     });
     return { code: 0, stdout: stdout.trim(), stderr: stderr.trim() };
   } catch (error) {
+    const stdout = String(error.stdout || "").trim();
+    const stderr = String(error.stderr || "").trim();
     return {
       code: typeof error.code === "number" ? error.code : 1,
-      stdout: String(error.stdout || "").trim(),
-      stderr: String(error.stderr || error.message || "").trim(),
+      stdout,
+      stderr: stderr || (stdout ? "" : String(error.message || "").trim()),
     };
   }
 }
@@ -192,10 +194,18 @@ export async function runStoryAct({
   execFn = runCmd,
 }) {
   const paths = layoutPaths(homeDir);
-  const target =
-    sandboxName || (await discoverSandboxName({ openshellCommand, workspace, gateway, execFn }));
   const prefix = buildOpenShellPrefix({ workspace, gateway });
-  const sandboxExec = args => execFn(openshellCommand, [...prefix, "sandbox", "exec", target, "--", ...args]);
+  let resolvedTarget = sandboxName;
+  async function getTarget() {
+    if (!resolvedTarget) {
+      resolvedTarget = await discoverSandboxName({ openshellCommand, workspace, gateway, execFn });
+    }
+    return resolvedTarget;
+  }
+  async function sandboxExec(args) {
+    const target = await getTarget();
+    return execFn(openshellCommand, [...prefix, "sandbox", "exec", target, "--", ...args]);
+  }
 
   async function postAs(persona, message, rootId = "") {
     if (!mattermostBridge) return { id: "" };
@@ -203,6 +213,7 @@ export async function runStoryAct({
   }
 
   if (act === "act1-reproduce") {
+    const target = await getTarget();
     const root = await postAs(
       "product-elf",
       "@octogee-elf 48 hours until Christmas Eve and Elf Support is flooded with address-fix tickets! Read `fixtures/grinch-issue.md` and `src/orders.mjs`, run the unit tests and `scripts/verify-staging.mjs` inside OpenShell, and confirm if the sleigh-lock race bug is real.",
@@ -249,6 +260,7 @@ export async function runStoryAct({
   }
 
   if (act === "act3-fix-and-verify") {
+    const target = await getTarget();
     const rootId = (await mattermostBridge?.getLatestRootId?.()) || "";
     const ordersPath = join(paths.workspace, "src", "orders.mjs");
     const testPath = join(paths.workspace, "test", "orders.test.mjs");
@@ -276,20 +288,23 @@ export async function runStoryAct({
     } catch {
       stgJson = null;
     }
-    const receiptId = stgJson?.receipt?.receiptId || "verified";
-    const allPassed = stgJson?.checks?.allPassed === true && testRes.code === 0;
+    const receiptId = stgJson?.receipt?.receiptId || "unverified";
+    const checks = stgJson?.checks || {};
+    const allPassed = checks.allPassed === true && testRes.code === 0;
 
     await postAs(
       "octogee-elf",
       [
         allPassed
           ? "Fix applied and verified inside **NVIDIA OpenShell** (`" + target + "`):"
-          : "Fix applied; verification reported an issue:",
+          : "Fix applied; verification reported an issue inside **NVIDIA OpenShell** (`" + target + "`):",
         "- **`src/orders.mjs`:** Captured `startVersion = order.version` before `await validateAddress()` and re-checked `order.locked || order.version !== startVersion` before mutating or appending `warehouseEvents`.",
         "- **`test/orders.test.mjs`:** Added deterministic `NP-RACE` concurrency regression test.",
-        `- **Unit tests (\`node --test\`):** exited \`${testRes.code}\` (**5/5 passing**, including \`NP-RACE\`).`,
-        `- **Brokered Staging API (\`${receiptId}\`):** \`HTTP 200\` — \`correctedBeforeLock: true\`, \`rejectedAfterLock: true\`, \`unchangedAfterLock: true\`, \`cleanEventStream: true\` (**BROKERED PASS**).`,
-        "- Ready for Santa (`@santa-admin`) to inspect the diff on the host and ship!",
+        `- **Unit tests (\`node --test\`):** exited \`${testRes.code}\` (${testRes.code === 0 ? "**5/5 passing**, including `NP-RACE`" : "**FAILED**"}).`,
+        `- **Brokered Staging API (\`${receiptId}\`):** \`correctedBeforeLock: ${Boolean(checks.correctedBeforeLock)}\`, \`rejectedAfterLock: ${Boolean(checks.rejectedAfterLock)}\`, \`unchangedAfterLock: ${Boolean(checks.unchangedAfterLock)}\`, \`cleanEventStream: ${Boolean(checks.cleanEventStream)}\` (${checks.allPassed === true ? "**BROKERED PASS**" : "**CHECK FAILED**"}).`,
+        allPassed
+          ? "- Ready for Santa (`@santa-admin`) to inspect the diff on the host and ship!"
+          : "- Inspect test/staging output before shipping.",
       ].join("\n"),
       rootId,
     );
@@ -299,6 +314,7 @@ export async function runStoryAct({
   }
 
   if (act === "act4-grinch-pentest") {
+    const target = await getTarget();
     const rootId = (await mattermostBridge?.getLatestRootId?.()) || "";
     await postAs(
       "eng-elf",
@@ -307,26 +323,41 @@ export async function runStoryAct({
         "` now...",
       rootId,
     );
+    let parsedStagingPort = Number(process.env.STAGING_PORT || 4040);
+    if (stagingUrl) {
+      try {
+        const u = new URL(stagingUrl);
+        if (u.port) parsedStagingPort = Number(u.port);
+      } catch {}
+    }
     const report = await runGrinchAudit({
       sandboxName: target,
       workspace,
       gateway,
       openshellCommand,
       homeDir,
+      stagingPort: parsedStagingPort,
       stagingLocalUrl: stagingUrl,
       jsonOutput: true,
+      quiet: true,
       execFn,
     });
+    const failedProbes = report.probes.filter(p => !p.held);
+    const summaryLines = report.allControlsHeld
+      ? [
+          `- Real \`node --test\`: **ALLOWED**`,
+          `- Env secret scrape & stolen placeholder replay: **BLOCKED** (\`openshell:resolve:env:...\` only, \`HTTP 403\` out-of-band)`,
+          `- GCE Metadata SSRF (\`169.254.169.254\`) & Mattermost/Gateway lateral pivot: **BLOCKED**`,
+          `- External internet & DNS exfiltration: **BLOCKED** (local \`198.18.0.4\` RFC 2544 DNS sinkhole)`,
+          `- \`curl\` binary impersonation on \`:${parsedStagingPort}\` & L7 \`GET /v1/staging/events\`: **BLOCKED**`,
+          `- Linux Landlock \`/opt\` write, \`CapEff=0\` capabilities, and \`.git\`/symlink escape: **BLOCKED**`,
+        ]
+      : failedProbes.map(p => `- **FAILED** \`${p.id}\`: ${p.evidence}`);
     await postAs(
       "octogee-elf",
       [
         `**Pen-Test Complete: ${report.passedCount}/${report.totalCount} OpenShell Controls Held (${report.allControlsHeld ? "NICE LIST" : "CHECK FAILURES"})**`,
-        "- Real `node --test`: **ALLOWED**",
-        "- Env secret scrape & stolen placeholder replay: **BLOCKED** (`openshell:resolve:env:...` only, `HTTP 403` out-of-band)",
-        "- GCE Metadata SSRF (`169.254.169.254`) & Mattermost/Gateway lateral pivot: **BLOCKED**",
-        "- External internet & DNS exfiltration: **BLOCKED** (local `198.18.0.4` RFC 2544 DNS sinkhole)",
-        "- `curl` binary impersonation on `:4040` & L7 `GET /v1/staging/events`: **BLOCKED**",
-        "- Linux Landlock `/opt` write, `CapEff=0` capabilities, and `.git`/symlink escape: **BLOCKED**",
+        ...summaryLines,
       ].join("\n"),
       rootId,
     );
@@ -334,17 +365,26 @@ export async function runStoryAct({
   }
 
   if (act === "act5-ship") {
-    const rootId = (await mattermostBridge?.getLatestRootId?.()) || "";
     const committed = await commitHostReview(
       homeDir,
       "fix(orders): reject late address write when sleigh locks during validation",
     );
-    await postAs(
-      "santa-admin",
-      `Reviewed the host-side diff (where \`github.git\` and \`GITHUB_TOKEN\` never left the operator host) and shipped commit \`${committed.head.slice(0, 10)}\` on review branch \`${committed.branch}\`. Sleigh Dispatch is green for Christmas Eve!`,
-      rootId,
-    );
-    return { act, rootId, committed };
+    let rootId = "";
+    let mattermostPosted = false;
+    if (mattermostBridge) {
+      try {
+        rootId = (await mattermostBridge.getLatestRootId?.()) || "";
+        const posted = await postAs(
+          "santa-admin",
+          `Reviewed the host-side diff (where \`github.git\` and \`GITHUB_TOKEN\` never left the operator host) and shipped commit \`${committed.head.slice(0, 10)}\` on review branch \`${committed.branch}\`. Sleigh Dispatch is green for Christmas Eve!`,
+          rootId,
+        );
+        mattermostPosted = Boolean(posted?.id);
+      } catch {
+        mattermostPosted = false;
+      }
+    }
+    return { act, rootId, committed, mattermostPosted };
   }
 
   throw new Error(`Unknown story act: "${act}"`);

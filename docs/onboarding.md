@@ -15,7 +15,9 @@ This guide walks you from a clean machine to running the full **OpenClaw + NVIDI
   npm test
   npm run test:demo
   ```
-  Expected result: **10/10 tests pass** in ~1 second.
+  Expected result: **13/13 tests pass** (`9` workshop unit tests + `4` baseline orders tests) in ~1–2 seconds.
+
+*(Optional local UI preview without OpenShell/Docker: run `node src/cli.mjs init --mode=local && MATTERMOST_URL="" node src/cli.mjs ui` and open `http://127.0.0.1:4080` with the printed access token to inspect the Console UI, OpenShell Policy YAML, and Host Git Diff boundary offline.)*
 
 ### Option B — Full Live OpenShell + Mattermost + Console UI
 * **Ubuntu 24.04 LTS (amd64)** — a disposable 4 vCPU / 16 GB RAM / 50 GB disk VM works cleanly (for example, GCP `e2-standard-4` with `--no-service-account --no-scopes` so the VM has zero cloud IAM).
@@ -73,7 +75,7 @@ In ~30 seconds, `run-demo-stack.sh`:
 
 ## 4. Walk Through the 4-Act Demo in the Console UI
 
-Open the printed **Workshop Console** URL, enter `WORKSHOP_UI_TOKEN`, and follow the top **Mission Control** bar:
+Open the printed **Workshop Console** URL, enter `WORKSHOP_UI_TOKEN`, and click **▶ Play Full E2E Story** in the header—or step through the top **Mission Control** bar / left-pane presets manually:
 
 1. **Act 1 — Inspect the Sleigh-Lock Race Bug (Holly `@product-elf`):**
    * Click preset **1. Holly (PM): Inspect Bug** → **Send to `#sleigh-orders`**.
@@ -89,7 +91,7 @@ Open the printed **Workshop Console** URL, enter `WORKSHOP_UI_TOKEN`, and follow
    * Expand individual probes to inspect real kernel/proxy errors (such as `HTTP 403: unsubstituted_openshell_placeholder` on stolen token replay and `198.18.0.4` RFC 2544 fake-IP local DNS sinkhole), and click **JSON Receipt** to download the full proof file.
 4. **Act 4 — Human Approval & Host-Side Commit (Santa `@santa-admin`):**
    * Open the **Host Git Diff** tab to review the syntax-colored diff on `workshop/review-...` (remember: `github.git/` never entered OpenShell).
-   * Click **Approve & Commit on Host** to commit cleanly with `core.hooksPath=/dev/null`.
+   * Click **Santa: Approve & Ship on Host** to commit cleanly with `core.hooksPath=/dev/null`.
 
 ---
 

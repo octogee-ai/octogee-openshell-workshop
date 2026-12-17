@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Octogee OpenShell Workshop CLI
-// Orchestrates local/Slack OpenClaw + NVIDIA OpenShell setup, mock staging server,
+// Orchestrates Mattermost/local/Slack OpenClaw + NVIDIA OpenShell setup, mock staging server,
 // Grinch red-team security audit, and host-side Git diff review.
 
 import { chmod, mkdir, writeFile } from "node:fs/promises";
@@ -55,7 +55,7 @@ Usage:
   workshop ui [--port=4080] [--host=127.0.0.1] [--home=PATH] [--workspace=workshop]
   workshop review [--home=PATH]
   workshop commit -m "message" [--home=PATH]
-  workshop audit [--sandbox=NAME] [--workspace=workshop] [--gateway=NAME] [--json]
+  workshop audit [--sandbox=NAME] [--workspace=workshop] [--gateway=NAME] [--staging-port=4040] [--json]
 `);
 }
 
@@ -165,12 +165,15 @@ async function handleCommit(flags) {
 }
 
 async function handleAudit(flags) {
+  const stagingPort = Number(flags["staging-port"] || process.env.STAGING_PORT || 4040);
   const report = await runGrinchAudit({
     sandboxName: flags.sandbox ? String(flags.sandbox) : "",
     workspace: String(flags.workspace || "workshop"),
     gateway: flags.gateway ? String(flags.gateway) : "",
     openshellCommand: String(flags["openshell-cmd"] || "openshell"),
     homeDir: resolve(String(flags.home || process.env.WORKSHOP_HOME || DEFAULT_HOME)),
+    stagingPort,
+    stagingLocalUrl: process.env.STAGING_LOCAL_URL || `http://127.0.0.1:${stagingPort}`,
     jsonOutput: Boolean(flags.json),
   });
   if (!report.allControlsHeld) {
