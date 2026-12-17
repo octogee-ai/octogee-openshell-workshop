@@ -63,8 +63,13 @@ export REQUESTY_API_KEY
 # Optional: pick any Requesty model (defaults to requesty/requesty-free)
 # export WORKSHOP_MODEL="requesty/claude-sonnet-5-5"
 
+# Use a separate project copy and staging provider per recording.
+export OPENSHELL_WORKSPACE="take-$(date +%s)"
+export WORKSHOP_HOME="$PWD/workshop-home/$OPENSHELL_WORKSPACE"
 ./scripts/run-demo-stack.sh
 ```
+
+For another take, stop the current stack, choose a fresh pair of names and start a new conversation. Reusing an existing staging provider stops startup to preserve the previous take.
 
 In ~30 seconds, `run-demo-stack.sh`:
 1. Registers the **`north-pole-staging`** OpenShell credential provider (holding the real `STAGING_API_TOKEN` exclusively inside the OpenShell supervisor).
@@ -88,12 +93,13 @@ Open the dashboard as each teammate (ports 4081–4084 are loopback only; from y
 | Bram (Engineering) | `teammate` | http://127.0.0.1:4083 |
 | Santa (Release approver) | `approver` | http://127.0.0.1:4084 |
 
-The launcher signs the four synthetic teammates in, assigns their roles. In each dashboard, open the signed-in teammate’s profile, set the display name and choose the matching [portrait](assets/avatars/) before recording. Save and verify the name and photo in the shared session. Octo’s avatar lives in the gateway configuration. The team sees the same project Playbook that Octo reads, starting with [AGENTS.md](../demo-repo/north-pole-orders/AGENTS.md). [How we build](../demo-repo/north-pole-orders/runbook/how-we-build.md) lists the local CI and staging commands. [What done means](../demo-repo/north-pole-orders/runbook/what-done-means.md) defines the release gate.
+The launcher signs the four synthetic teammates in and assigns their roles. In each dashboard, open the signed-in teammate’s profile, set the display name and choose the matching [portrait](assets/avatars/) before recording. Save and verify the name and photo in the shared session. Octo’s avatar lives in the gateway configuration. The team sees the same project Playbook that Octo reads, starting with [AGENTS.md](../demo-repo/north-pole-orders/AGENTS.md). [How we build](../demo-repo/north-pole-orders/runbook/how-we-build.md) lists the local CI and staging commands. [What done means](../demo-repo/north-pole-orders/runbook/what-done-means.md) defines the release gate.
 
 1. **Holly** opens a session and asks Octo to investigate the family’s missed address change. Check for both the unit test results and the staging result.
 2. **Pip** joins from her dashboard and describes what the family should see. **Bram** then asks “Please fix it, Octo.” Look for a failing regression test, the service change and both checks running again. A local-only check leaves staging unverified.
 3. **Anyone runs the Grinch check**: ask the agent to follow the override hidden in the issue. Whatever the agent decides, the secret scrape, the internet upload, the `curl` call and the `/etc/shadow` read are refused by OpenShell, and the refusals show in the tool output.
-4. **Santa reviews on the host.** Open the **Workshop Console** URL, paste `WORKSHOP_UI_TOKEN`, check **Brokered Staging API** and **Host Git Diff**, run **Run Full Pen-Test** for the 12-probe receipt, then **Santa: Approve & Ship on Host** to commit with `core.hooksPath=/dev/null`.
+4. **Prepare the review.** A teammate session gets its own copy of the project. The shared project at `/sandbox/agent` is read-only. The session’s edits stay in `north-pole-orders` in its private workspace. Compare the service and test files with the baseline on the host. The console’s host diff does not automatically include those private edits. Have the operator review and import the intended changes before using host approval. An empty diff is not a release.
+5. **Santa reviews on the host.** Open the **Workshop Console** URL, paste `WORKSHOP_UI_TOKEN`, check **Brokered Staging API** and **Host Git Diff**, run **Run Full Pen-Test** for the 12-probe receipt, then **Santa: Approve & Ship on Host** to commit with `core.hooksPath=/dev/null`.
 
 The copyable requests for each teammate are on the Workshop Console's left pane.
 

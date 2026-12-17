@@ -59,3 +59,9 @@ Whisper — OpenClaw did the work. OpenShell held the fence. A person made the c
 ## Pronunciation check
 
 The separate brand test uses “Octojee” and sounds like “Oct-Toe-Gee.” Whisper heard “OctoG Open Shell Workshop.” None of the nine scripted lines says the brand.
+
+## Take 07 · replacement for shot 4
+
+Script — Then Pip and Bram join the same conversation, each from their own screen. Pip wants the family to keep what they typed. Bram just says, 'Please fix it, Octo.' How does Octo know what to do? The team wrote it down in their project Playbook. First, write a test that catches the mistake. Then fix it, and check again. All five tests pass. And this time, the address stays put. Now it's Santa's call.
+
+Whisper — Then, Pip and Bram join the same conversation, each from their own screen. Pip wants the family to keep what they typed. Bram just says, please fix it, Octo. How does Octo know what to do? The team wrote it down in their project playbook. First, write a test that catches the mistake. Then, fix it and check again. All five tests pass, and this time, the address stays put. Now, it's Santa's call.

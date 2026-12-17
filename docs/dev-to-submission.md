@@ -235,6 +235,6 @@ The full index, with links, is in [docs/RECEIPTS.md](https://github.com/octogee-
 - **Built during the entry period.** This repository's first commit is December 16, 2026, and the Octogee Cloud pull requests above were opened and merged from that date on.
 - **Pre-existing work.** [Octogee Cloud](https://github.com/octogee-ai/octogee-cloud) (MIT) existed before the challenge. The host-side Git review boundary and the orders scenario follow patterns from it.
 - **Third-party software.** [OpenClaw](https://github.com/openclaw/openclaw) (gateway, multiplayer dashboard, Requesty provider, `@openclaw/openshell-sandbox`) and [NVIDIA OpenShell](https://github.com/ai-openshell/openshell).
-- **Model provider.** Requesty, through OpenClaw's bundled provider. A Requesty key is the only paid service the live run needs. [[RECUT: model name]]
+- **Model provider.** Requesty, through OpenClaw's bundled provider. A Requesty key is the only paid service the live run needs. The recorded bug-fix sequence used Claude Sonnet 5.5 through Requesty.
 - **Data.** Synthetic throughout. No private credentials, personal data or production systems.
 - **Changed since first publish.** The first version of this post drove the demo from a scripted console with a team chat beside it. We replaced that: the current repository uses OpenClaw’s own multiplayer dashboard. The original film documents the earlier console.

@@ -1,0 +1,75 @@
+1
+00:00:00,000 --> 00:00:01,800
+Holly runs product.
+
+2
+00:00:01,800 --> 00:00:05,250
+Customers keep fixing their address a second too late,
+
+3
+00:00:05,250 --> 00:00:07,460
+and the sleigh leaves with the wrong one.
+
+4
+00:00:07,460 --> 00:00:10,560
+She asks OpenClaw, “Is this real?”
+
+5
+00:00:10,560 --> 00:00:12,000
+It doesn’t guess.
+
+6
+00:00:12,000 --> 00:00:14,480
+It runs the tests and finds out.
+
+7
+00:00:14,480 --> 00:00:17,820
+And everything it runs stays inside the fence.
+
+8
+00:00:17,820 --> 00:00:21,000
+The fence is NVIDIA OpenShell.
+
+9
+00:00:21,000 --> 00:00:24,180
+Then Pip and Bram join the same conversation,
+
+10
+00:00:24,180 --> 00:00:26,100
+each from their own screen.
+
+11
+00:00:26,100 --> 00:00:29,120
+Pip wants the family to keep what they typed.
+
+12
+00:00:29,120 --> 00:00:32,440
+Bram just says, “Please fix it, Octo.”
+
+13
+00:00:32,440 --> 00:00:34,620
+How does Octo know what to do?
+
+14
+00:00:34,620 --> 00:00:38,100
+The team wrote it down in their project Playbook.
+
+15
+00:00:38,100 --> 00:00:41,460
+First, write a test that catches the mistake.
+
+16
+00:00:41,460 --> 00:00:44,320
+Then fix it, and check again.
+
+17
+00:00:44,320 --> 00:00:46,320
+All five tests pass.
+
+18
+00:00:46,320 --> 00:00:49,020
+And this time, the address stays put.
+
+19
+00:00:49,020 --> 00:00:52,600
+Now it’s Santa’s call.

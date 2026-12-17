@@ -19,6 +19,11 @@ export STAGING_LOCAL_URL="${STAGING_LOCAL_URL:-http://127.0.0.1:${STAGING_PORT}}
 UI_PORT="${WORKSHOP_UI_PORT:-4080}"
 WORKSHOP_MODEL="${WORKSHOP_MODEL:-requesty/requesty-free}"
 WORKSHOP_TUNNEL="${WORKSHOP_TUNNEL:-0}"
+OPENSHELL_WORKSPACE="${OPENSHELL_WORKSPACE:-workshop}"
+if [[ ! "$OPENSHELL_WORKSPACE" =~ ^[a-z0-9][a-z0-9-]{0,18}$ || "$OPENSHELL_WORKSPACE" == *--* || "$OPENSHELL_WORKSPACE" == *- ]]; then
+  echo "Invalid OpenShell workspace name" >&2
+  exit 1
+fi
 
 cd "${REPO_DIR}"
 
@@ -29,19 +34,21 @@ fi
 echo "==> 1. Ensuring OpenShell workspace and staging provider are ready"
 export STAGING_API_TOKEN="${STAGING_API_TOKEN:-$(openssl rand -hex 24)}"
 openshell status >/dev/null
-if ! openshell workspace list 2>/dev/null | grep -qw workshop; then
-  openshell workspace create --name workshop
+if ! openshell workspace list 2>/dev/null | awk -v name="$OPENSHELL_WORKSPACE" '$1 == name {found=1} END {exit !found}'; then
+  openshell workspace create --name "$OPENSHELL_WORKSPACE"
 fi
-openshell --workspace workshop profile import -f openshell/providers/staging-api.yaml >/dev/null 2>&1 || \
-  openshell --workspace workshop profile update -f openshell/providers/staging-api.yaml >/dev/null 2>&1 || true
-openshell --workspace workshop provider delete north-pole-staging >/dev/null 2>&1 || true
-openshell --workspace workshop provider create \
-  --name north-pole-staging \
-  --type north-pole-staging \
-  --credential STAGING_API_TOKEN >/dev/null
+# A recording must never overwrite another run’s staging provider.
+if openshell --workspace "$OPENSHELL_WORKSPACE" provider list | awk '$1 == "north-pole-staging" {found=1} END {exit !found}'; then
+  echo "Staging provider already exists. Choose a new OPENSHELL_WORKSPACE and WORKSHOP_HOME for a clean take." >&2
+  exit 1
+fi
+openshell --workspace "$OPENSHELL_WORKSPACE" profile import -f openshell/providers/staging-api.yaml >/dev/null 2>&1 || \
+  openshell --workspace "$OPENSHELL_WORKSPACE" profile update -f openshell/providers/staging-api.yaml >/dev/null 2>&1 || true
+openshell --workspace "$OPENSHELL_WORKSPACE" provider create --name north-pole-staging \
+  --type north-pole-staging --credential STAGING_API_TOKEN >/dev/null
 
 echo "==> 2. Initializing workshop home (${WORKSHOP_HOME}) with model ${WORKSHOP_MODEL}"
-node src/cli.mjs init --mode=dashboard --home="${WORKSHOP_HOME}" --model="${WORKSHOP_MODEL}" --staging-port="${STAGING_PORT}"
+node src/cli.mjs init --openshell-workspace="$OPENSHELL_WORKSPACE" --mode=dashboard --home="${WORKSHOP_HOME}" --model="${WORKSHOP_MODEL}" --staging-port="${STAGING_PORT}"
 
 PIDS=()
 cleanup() {
@@ -60,7 +67,7 @@ PIDS+=($!)
 unset STAGING_API_TOKEN
 WORKSHOP_UI_TOKEN="${WORKSHOP_UI_TOKEN:-$(openssl rand -hex 12)}"
 echo "==> 4. Starting Workshop Security Console on 127.0.0.1:${UI_PORT}"
-WORKSHOP_UI_TOKEN="$WORKSHOP_UI_TOKEN" node src/cli.mjs ui --port="${UI_PORT}" --home="${WORKSHOP_HOME}" --workspace=workshop >/tmp/workshop-ui.log 2>&1 &
+WORKSHOP_UI_TOKEN="$WORKSHOP_UI_TOKEN" node src/cli.mjs ui --port="${UI_PORT}" --home="${WORKSHOP_HOME}" --workspace="$OPENSHELL_WORKSPACE" >/tmp/workshop-ui.log 2>&1 &
 PIDS+=($!)
 
 PUBLIC_URL=""
@@ -108,6 +115,20 @@ fi
 unset WORKSHOP_UI_TOKEN
 export REQUESTY_API_KEY OPENAI_API_KEY ANTHROPIC_API_KEY
 # Keep the parent alive to run cleanup when the gateway exits.
+# The OpenShell snap has a private /tmp. Keep OpenClaw's temporary policy
+# snapshots in a private directory shared by the two host processes, outside
+# the mirrored orders checkout. Use an absolute path even for a relative home.
+if [[ "$(command -v openshell)" == /snap/bin/openshell ]]; then
+  worker_tmp="$(cd "$WORKSHOP_HOME" && pwd -P)/worker-tmp"
+  mkdir -p -m 700 "$worker_tmp"
+  export OPENCLAW_INTERNAL_WORKER_TMPDIR="$worker_tmp"
+  # The generated SSH ProxyCommand invokes the versioned executable directly.
+  # Match the snap launcher’s XDG paths so it finds the same local gateway.
+  snap_home="$HOME/snap/openshell/common"
+  export XDG_CONFIG_HOME="$snap_home/.config"
+  export XDG_DATA_HOME="$snap_home/.local/share"
+  export XDG_STATE_HOME="$snap_home/.local/state"
+fi
 openclaw gateway run &
 PIDS+=($!)
 wait "$!"

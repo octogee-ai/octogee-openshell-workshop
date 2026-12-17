@@ -9,18 +9,22 @@ Start with [Opening.mp4](Opening.mp4). The cut ends at **00:20.500**, frame 1230
 - To rebuild the opening from the repository root, run `node docs/recut/opening.mjs` with ImageMagick 7 and FFmpeg available. Set TITLE_FONT to a rounded bold font file if Arial Rounded Bold is unavailable. Outputs go to tmp/.
 - Use the [draft article](../dev-to-submission.md) for the story and the [project Playbook](../../demo-repo/north-pole-orders/AGENTS.md) for the checks. The draft still has open RECUT markers.
 
-## Recording status at checkpoint
+## Take 07 · live bug-fix sequence
 
-No completed multiplayer takes. One interrupted dry run produced eight sets of timestamped frames. Pip appeared in Holly’s conversation. The model stalled and the claimed diagnosis lacked supporting execution and staging evidence. Keep those captures private for continuity checks. The earlier film and teaser show a different, scripted console.
+[Watch the 53-second edit](Live-Playbook.mp4) with [captions](Live-Playbook.srt). It fits after Opening.mp4. Use [the new Playbook reading](voice/Playbook-Matilda.mp3) for shot 4. The older numbered shot 4 predates Bram’s shorter line. Matilda’s new reading and shot 3 both matched local Whisper transcription after normalizing case and punctuation.
 
-| Shot | Editorial decision |
+The workspace number identifies the setup attempt. The release decision stays with Santa. **One complete bug-fix sequence, zero corrective prompts, zero full nine-shot takes.** OpenClaw 2026.12.14 (2b74bd8), OpenShell 0.1.9 and Requesty Claude Sonnet 5.5 ran on Ubuntu 24.04.5. The recording copy contained only the customer-facing issue text. The teammates used the three requests from the console. Octo recovered from an initial tool error independently. The edit uses live screen excerpts, held detail frames, crops and illustrated cast art. It omits waiting time.
+
+| Time in the edit | Screen evidence |
 | --- | --- |
-| 1–2 | Opening ready. |
-| 3 | Show Holly reporting the missed address change. Verify actual project reads and test results before using the narration. |
-| 4 | Show Pip describing the family’s experience, then Bram saying “Please fix it, Octo.” Show the Playbook, the failing case, the change and the checks. The existing voice line about Bram asking for proof needs review. |
-| 5 | Art and transition audio ready. |
-| 6–7 | Hold. No new evidence. The alternate narration and counts are provisional. |
-| 8–9 | Hold for verified staging and human review. There is no release or deployment in this checkpoint. |
+| 00–21 s | Holly reports the problem. Four tests passed but staging caught the late change. |
+| 21–32 s | Pip explains the family’s experience. Bram asks “Please fix it, Octo.” |
+| 32–46 s | Octo adds a regression that fails before editing the service. All five tests pass afterwards. |
+| 46–53 s | All four staging checks pass. Santa’s review is pending. |
+
+The [two staging events](07-staging.json) match the on-screen receipt IDs. Both requests authenticated. Only the second passed the business checks. The host baseline remained unchanged. Git was unavailable inside the sandbox. The private editor package includes the exported two-file patch, which also passed a separate local replay of five unit tests and four acceptance checks.
+
+Earlier rehearsals exposed a missing policy snapshot, a gateway configuration mismatch and a read-only project mount. Keep those recordings separate. The prior film and teaser document a different, scripted console. Shots 5–9 are still on hold. There is no new security receipt, human approval, deployment or native Agent Session export in this cut.
 
 ## Resume
 

@@ -2,6 +2,10 @@
 
 Permanent evidence index for **Octogee OpenShell Workshop** submitted to **[OpenClaw Challenge: Round 2](https://dev.to/challenges/openclaw-2026-12-16)** (Main Track: 🧝 *Workshop Wonders*; Sponsor Side Quest: 🛡️ *North Pole Security: Best Implementation of NVIDIA OpenShell*).
 
+## December 17 multiplayer recording
+
+[Take 07](recut/README.md) documents a new three-person bug-fix sequence and [the before and after staging events](recut/07-staging.json). The December 16 security results and published videos below belong to the earlier build.
+
 ## 1. Official Challenge Submission & Eligibility
 | Item | Status | Link / Reference |
 | --- | --- | --- |
