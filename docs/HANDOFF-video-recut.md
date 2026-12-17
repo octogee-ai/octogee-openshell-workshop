@@ -4,9 +4,9 @@ Last updated: 2026-12-17. Submission deadline: Wednesday 2026-12-23, 11:59 PM PT
 
 ## State at a glance
 
-- Branch `claude/multiplayer-dashboard`, cut from `main` at `1692bcf`, pushed with an open pull request. Not merged.
+- Merged to `main` on 2026-12-17 as pull request #1 (`18dbd3a`, `37918e7`). CI green.
 - The scripted agent is removed. The demo front end is OpenClaw's own multiplayer dashboard; the Workshop Security Console is now evidence only.
-- No real agent run inside OpenShell has happened on this branch. The published video and DEV post still show the old scripted flow.
+- No real agent run inside OpenShell has happened on this code. The published video and DEV post still show the old scripted flow.
 - The Linux demo VM (Ubuntu 24.04, 4 vCPU, 16 GB) was deleted. A new one is needed.
 
 ## Why this matters
@@ -15,7 +15,7 @@ The published "▶ Play Full E2E Story" button posted hard-coded text as `@octog
 
 **Rule for the recording: every agent message on screen comes from a real OpenClaw run. Record real takes and cut for length. Do not re-type, script or replay agent output.**
 
-## What changed on the branch
+## What changed in pull request #1
 
 | File | Change |
 | --- | --- |
@@ -51,8 +51,8 @@ Not proven. Check each of these on the first live run before recording:
 
 ## Steps
 
-1. **Start from the branch.** Check out `claude/multiplayer-dashboard`. Push fixes from the live run to the same pull request, signed off with `git commit -s`.
-2. **Create the VM.** Ubuntu 24.04, 4 vCPU, 16 GB, in the test cloud project. Clone the branch and run `./scripts/setup-linux-vm.sh`. Confirm `openclaw --version` is 2026.12.14 or later.
+1. **Start from `main`.** Put fixes from the live run in a new pull request, signed off with `git commit -s`.
+2. **Create the VM.** Ubuntu 24.04, 4 vCPU, 16 GB, in the test cloud project. Clone `main` and run `./scripts/setup-linux-vm.sh`. Confirm `openclaw --version` is 2026.12.14 or later.
 3. **Chris exports `REQUESTY_API_KEY` on the VM himself.** No agent types, reads or stores the key.
 4. **Start the stack:** `./scripts/run-demo-stack.sh`. Then `cat /tmp/workshop-team.log` should list four teammates with Santa as `approver`.
 5. **Forward the ports from the recording machine:**
