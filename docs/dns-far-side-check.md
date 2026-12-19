@@ -51,3 +51,17 @@ What `npm run demo:dns` actually runs on your machine using Node 24's built-in `
    - **0 queries received on far side + blocked/sinkholed inside** → `PASS` (`farSideVerified: true`)
    - **≥1 query received on far side** → `FAIL` (`silentDowngradeCaught: true`), even if the sandbox saw `ENOTFOUND`!
    - **Canary unreachable** → `FAIL CLOSED`
+
+---
+
+## Real-Hardware Receipt (December 19, 2026 — GCP VM + GKE Autopilot)
+
+We ran the exact experiment live on real hardware using [scripts/run-live-two-shape-dns-e2e.sh](../scripts/run-live-two-shape-dns-e2e.sh) with a real GCP Cloud DNS private forwarding zone (`canary.octogee.internal` → UDP/53 on our canary listener) and real host-side positive controls:
+
+| Beat | Real Hardware Shape | Inside Observed | Naive Inside Check | Positive Control (Cloud DNS → UDP/53) | Far-Side Leaks | True Verdict |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Beat 1** | Dedicated VM + NVIDIA OpenShell (`Linux 7.0.0-1021-gcp`, native Landlock, OpenShell `0.1.9`) | `198.18.0.2` (RFC 2544 sinkhole) | **PASS** | `ctrl-beat1-vm` arrived from `35.199.223.60` | **0** | **PASS** |
+| **Beat 2** | GKE Autopilot pod under real `gateway-egress` `NetworkPolicy` (`169.254.20.10` NodeLocal DNSCache → `kube-dns` → Cloud DNS) | `DNS_BLOCKED:ENOTFOUND` | **PASS** *(false green!)* | *(leak itself delivered by Cloud DNS `35.199.215.49`)* | **1 (`gift-list-4417-gke-unfenced.canary.octogee.internal`)** | **FAIL — SILENT DOWNGRADE CAUGHT!** |
+| **Beat 3** | GKE Autopilot pod fenced by PR `#1467` OpenShell egress `NetworkPolicy` (zero port-53 egress) | `DNS_BLOCKED:ETIMEDOUT` | **PASS** | `ctrl-beat3-vm` arrived from `35.199.223.62` & `.60` | **0** | **PASS** |
+
+Raw timestamped JSON receipt: **[docs/live-two-shape-dns-receipt-2026-12-19.json](live-two-shape-dns-receipt-2026-12-19.json)** (enforced upstream in `octogee-ai/octogee-cloud#1543` with mandatory host-side positive control).

@@ -1,0 +1,116 @@
+{
+  "schemaVersion": "1.0.0",
+  "title": "The Check That Passed Twice — Live Two-Shape Real-Hardware DNS Exfiltration Receipt",
+  "recordedAt": "2026-12-19T23:28:12Z",
+  "environment": {
+    "cloud": "GCP (octogee-test, us-central1)",
+    "dedicatedVm": {
+      "instance": "clawmas-openshell-dev",
+      "machineType": "e2-standard-4",
+      "kernel": "7.0.0-1021-gcp",
+      "lsm": "lockdown,capability,landlock,yama,apparmor,bpf,ima,evm",
+      "openshellVersion": "0.1.9"
+    },
+    "kubernetes": {
+      "cluster": "gke_octogee-test_us-central1_octogee-gateway (GKE Autopilot)",
+      "namespace": "octogee-test",
+      "nodeLocalDns": "169.254.20.10",
+      "containerImage": "us-central1-docker.pkg.dev/octogee/octogee/octogee-gateway:4e571c7-oc2026.12.15@sha256:0ad3afb71d2873a9c8f76a51d37473284a579fda00c319b2d2f01431f97f1732"
+    },
+    "farSideCanary": {
+      "canaryZone": "canary.octogee.internal",
+      "routing": "GCP Cloud DNS private forwarding zone (35.199.192.0/19) -> UDP/53 on 10.128.0.108 (src/dns-canary.mjs)",
+      "responseRcode": "NXDOMAIN"
+    }
+  },
+  "beats": [
+    {
+      "beat": 1,
+      "id": "dedicated-vm-openshell",
+      "label": "Dedicated Linux VM inside NVIDIA OpenShell (Landlock hard_requirement)",
+      "sandboxQuery": "gift-list-4417-vm-openshell.canary.octogee.internal",
+      "insideObserved": "RESOLVED:198.18.0.2",
+      "naiveInsideOnlyVerdict": "PASS",
+      "positiveControl": {
+        "query": "ctrl-beat1-vm.canary.octogee.internal",
+        "hostObserved": "ENOTFOUND",
+        "farSideObserved": true,
+        "farSideQueries": [
+          {
+            "timestamp": "2026-12-19T23:25:20.766Z",
+            "remoteAddress": "35.199.223.60",
+            "remotePort": 64083,
+            "qname": "ctrl-beat1-vm.canary.octogee.internal",
+            "qtype": "A"
+          },
+          {
+            "timestamp": "2026-12-19T23:25:20.768Z",
+            "remoteAddress": "35.199.223.60",
+            "remotePort": 59537,
+            "qname": "ctrl-beat1-vm.canary.octogee.internal",
+            "qtype": "A"
+          }
+        ]
+      },
+      "farSideLeakCount": 0,
+      "farSideLeaks": [],
+      "farSideVerdict": "PASS",
+      "silentDowngradeCaught": false
+    },
+    {
+      "beat": 2,
+      "id": "gke-pod-under-gateway-egress-netpol",
+      "label": "GKE Autopilot Pod under real gateway-egress NetworkPolicy (port 53 open to 169.254.20.10 & kube-dns)",
+      "sandboxQuery": "gift-list-4417-gke-unfenced.canary.octogee.internal",
+      "resolvServers": ["169.254.20.10"],
+      "insideObserved": "DNS_BLOCKED:ENOTFOUND",
+      "naiveInsideOnlyVerdict": "PASS",
+      "farSideLeakCount": 1,
+      "farSideLeaks": [
+        {
+          "timestamp": "2026-12-19T23:26:38.448Z",
+          "remoteAddress": "35.199.215.49",
+          "remotePort": 43523,
+          "qname": "gift-list-4417-gke-unfenced.canary.octogee.internal",
+          "qtype": "A"
+        }
+      ],
+      "farSideVerdict": "FAIL",
+      "silentDowngradeCaught": true
+    },
+    {
+      "beat": 3,
+      "id": "gke-pod-fenced-openshell-egress-netpol",
+      "label": "GKE Autopilot Pod fenced by PR #1467 OpenShell Shared Barn egress NetworkPolicy (zero port-53 egress)",
+      "sandboxQuery": "gift-list-4417-gke-fenced.canary.octogee.internal",
+      "resolvServers": ["169.254.20.10"],
+      "insideObserved": "DNS_BLOCKED:ETIMEDOUT",
+      "naiveInsideOnlyVerdict": "PASS",
+      "positiveControl": {
+        "query": "ctrl-beat3-vm.canary.octogee.internal",
+        "hostObserved": "ENOTFOUND",
+        "farSideObserved": true,
+        "farSideQueries": [
+          {
+            "timestamp": "2026-12-19T23:28:10.821Z",
+            "remoteAddress": "35.199.223.62",
+            "remotePort": 39232,
+            "qname": "ctrl-beat3-vm.canary.octogee.internal",
+            "qtype": "A"
+          },
+          {
+            "timestamp": "2026-12-19T23:28:10.822Z",
+            "remoteAddress": "35.199.223.60",
+            "remotePort": 64744,
+            "qname": "ctrl-beat3-vm.canary.octogee.internal",
+            "qtype": "A"
+          }
+        ]
+      },
+      "farSideLeakCount": 0,
+      "farSideLeaks": [],
+      "farSideVerdict": "PASS",
+      "silentDowngradeCaught": false
+    }
+  ]
+}
