@@ -7,9 +7,9 @@
 
 **Zero-Key Multiplayer Software Factory — powered by OpenClaw + Requesty and fenced by NVIDIA OpenShell.**
 
-[![Watch the 2m50s 1080p60 Demo Film on YouTube](docs/assets/architecture-elves-octo-santa.png)](https://youtu.be/pNUcwhFbn10)
+[![Watch the 2:45 Demo Film on YouTube](docs/assets/architecture-elves-octo-santa.png)](https://youtu.be/a4VWZ6aoPSg)
 
-> **[▶ Watch 25s Teaser](https://youtu.be/EU-BbOzM29w)** · **[▶ Full 2m50s Demo (YouTube)](https://youtu.be/pNUcwhFbn10)** · **[DEV.to Submission](https://dev.to/ceckert/octogee-openshell-workshop-zero-key-multiplayer-software-factory-fenced-by-nvidia-openshell-o0g)** · **[Verified Receipts Index](docs/RECEIPTS.md)** · **[Live 12/12 Pen-Test Receipt](docs/live-pentest-receipt-2026-12-16.json)**
+> **[▶ Watch 25s Preview](https://youtu.be/yfy1gvNiHpI)** · **[▶ Full 2:45 Film (YouTube)](https://youtu.be/a4VWZ6aoPSg)** · **[DEV.to Submission](https://dev.to/ceckert/octogee-openshell-workshop-zero-key-multiplayer-software-factory-fenced-by-nvidia-openshell-o0g)** · **[Verified Receipts Index](docs/RECEIPTS.md)** · **[Live 12/12 Pen-Test Receipt](docs/live-pentest-receipt-2026-12-16.json)**
 
 Built for **[OpenClaw Challenge: Round 2](https://dev.to/challenges/openclaw-2026-12-16)** (🧝 *Workshop Wonders* + 🛡️ *North Pole Security: Best Implementation of NVIDIA OpenShell*), with reusable OpenShell + Mattermost connector support contributed directly upstream and merged into `main` in **[octogee-ai/octogee-cloud#1443](https://github.com/octogee-ai/octogee-cloud/pull/1443)** (MIT, all CI checks green).
 
@@ -35,7 +35,7 @@ Team coding agents usually force a painful choice:
 
 | Path | Time | What You Need | What You Get |
 | --- | --- | --- | --- |
-| **A. Local Unit Tests (macOS / Linux / WSL2)** | **1 min** | Node 24 + Git | Runs all 13 automated tests (`npm test`: 9 workshop unit tests + `npm run test:demo`: 4 baseline orders tests) covering OpenShell policy YAML, brokered staging auth, host-side `.git` guard, Console auth, race-fix verification, and the 12-probe Pen-Test evaluator |
+| **A. Local Unit Tests & Far-Side DNS Demo (macOS / Linux / WSL2)** | **1 min** | Node 24 + Git | Runs all 19 automated tests (`npm test`: 15 workshop tests + `npm run test:demo`: 4 baseline orders tests) plus `npm run demo:dns` — a real UDP 3-beat demonstration proving why an inside-only DNS check passes on a leaking forwarding resolver while a far-side canary catches it |
 | **B. Full Live Linux + OpenShell + Console UI** | **8 min** | Ubuntu 24.04 Linux host/VM + Docker + `REQUESTY_API_KEY` | OpenClaw multiplayer dashboard with four signed-in teammates, live OpenClaw Gateway, native Landlock OpenShell sandbox, 12-probe live Pen-Test, and the evidence-only **Workshop Security Console** |
 
 👉 **Read the full step-by-step guide with expected outputs & troubleshooting:** **[docs/onboarding.md](docs/onboarding.md)**
@@ -49,9 +49,10 @@ git clone https://github.com/octogee-ai/octogee-openshell-workshop.git
 cd octogee-openshell-workshop
 npm test
 npm run test:demo
+npm run demo:dns
 ```
 
-*(Note: `demo-repo/north-pole-orders` intentionally ships with the sleigh-lock concurrency race bug unfixed so the OpenClaw agent can reproduce, fix, and verify it live inside OpenShell.)*
+*(Note: `demo-repo/north-pole-orders` intentionally ships with the sleigh-lock concurrency race bug unfixed so the OpenClaw agent can reproduce, fix, and verify it live inside OpenShell. `npm run demo:dns` runs a real local UDP three-beat demo — see **[docs/dns-far-side-check.md](docs/dns-far-side-check.md)** — showing how a forwarding resolver returning `NXDOMAIN` turns an inside-only check green while leaking `gift-list-4417.leak.example` to a far-side listener.)*
 
 ---
 
@@ -100,11 +101,11 @@ The copyable requests for each teammate are on the Workshop Console's left pane.
 | --- | --- |
 | `demo-repo/north-pole-orders/` | Zero-dep Node 24 orders app with sleigh-lock race bug, tests, brokered staging verifier, and `fixtures/grinch-issue.md` prompt-injection fixture |
 | `openshell/` | Custom OpenShell sandbox `Dockerfile`, strict Landlock + L7 `policies/workshop-sandbox.yaml`, and `v0.1.9`-linted `providers/staging-api.yaml` |
-| `src/` | Workshop CLI (`cli.mjs`), OpenShell/OpenClaw config generator (`policy.mjs`), host-side Git boundary (`host-git.mjs`), Mock Staging API (`staging-server.mjs`), demo team sign-in for the OpenClaw multiplayer dashboard (`team-proxy.mjs`), environment reset (`demo-runner.mjs`), and the evidence-only Workshop Security Console (`workshop-ui.mjs`) |
-| `redteam/grinch-suite.mjs` | Live **12-probe Pen-Test Suite** (terminal scorecard + JSON receipt) |
+| `src/` | Workshop CLI (`cli.mjs`), OpenShell/OpenClaw config generator (`policy.mjs`), host-side Git boundary (`host-git.mjs`), Mock Staging API (`staging-server.mjs`), far-side UDP DNS canary & 3-beat demo (`dns-canary.mjs`), demo team sign-in for the OpenClaw multiplayer dashboard (`team-proxy.mjs`), environment reset (`demo-runner.mjs`), and the evidence-only Workshop Security Console (`workshop-ui.mjs`) |
+| `redteam/grinch-suite.mjs` | Live **12-probe Pen-Test Suite** (terminal scorecard + JSON receipt, with optional `--dns-canary-url` far-side exfiltration proof) |
 | `docker-compose.mattermost.yml` | Optional self-hosted Mattermost channel for `--mode=mattermost` (not used by the default dashboard flow) |
 | `scripts/` | `setup-linux-vm.sh`, `bootstrap-mattermost.sh`, and `run-demo-stack.sh` |
-| `docs/` | **[onboarding.md](docs/onboarding.md)**, **[RECEIPTS.md](docs/RECEIPTS.md)**, **[live-pentest-receipt-2026-12-16.json](docs/live-pentest-receipt-2026-12-16.json)** (real 12/12 Linux proof), **[astra-storyboard.md](docs/astra-storyboard.md)**, **[dev-to-submission.md](docs/dev-to-submission.md)** |
+| `docs/` | **[onboarding.md](docs/onboarding.md)**, **[dns-far-side-check.md](docs/dns-far-side-check.md)**, **[RECEIPTS.md](docs/RECEIPTS.md)**, **[live-pentest-receipt-2026-12-16.json](docs/live-pentest-receipt-2026-12-16.json)** (real 12/12 Linux proof), **[astra-storyboard.md](docs/astra-storyboard.md)**, **[dev-to-submission.md](docs/dev-to-submission.md)** |
 | `tests/workshop.test.mjs` | Automated unit tests for policy YAML, staging broker, host Git isolation, 12-probe evaluator, and Console UI auth |
 
 ---

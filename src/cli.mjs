@@ -7,6 +7,7 @@ import { chmod, mkdir, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { runGrinchAudit } from "../redteam/grinch-suite.mjs";
+import { runDnsTwoSidesDemo, startDnsCanaryServer } from "./dns-canary.mjs";
 import { commitHostReview, inspectHostDiff, layoutPaths, seedLocalDemoWorkspace } from "./host-git.mjs";
 import { buildOpenClawConfig, renderPolicyYaml } from "./policy.mjs";
 import { startStagingServer } from "./staging-server.mjs";
@@ -57,7 +58,12 @@ Usage:
   workshop ui [--port=4080] [--host=127.0.0.1] [--home=PATH] [--workspace=workshop]
   workshop review [--home=PATH]
   workshop commit -m "message" [--home=PATH]
-  workshop audit [--sandbox=NAME] [--workspace=workshop] [--gateway=NAME] [--staging-port=4040] [--json]
+  workshop audit [--sandbox=NAME] [--workspace=workshop] [--gateway=NAME] [--staging-port=4040]
+                 [--dns-canary-zone=leak.example] [--dns-canary-token=gift-list-4417]
+                 [--dns-canary-url=http://127.0.0.1:4053] [--json]
+  workshop dns-demo [--token=gift-list-4417] [--zone=leak.example] [--json]
+  workshop dns-canary [--host=127.0.0.1] [--port=5353] [--http-host=127.0.0.1] [--http-port=4053]
+                      [--token=gift-list-4417]
 `);
 }
 
@@ -200,11 +206,43 @@ async function handleAudit(flags) {
     homeDir: resolve(String(flags.home || process.env.WORKSHOP_HOME || DEFAULT_HOME)),
     stagingPort,
     stagingLocalUrl: process.env.STAGING_LOCAL_URL || `http://127.0.0.1:${stagingPort}`,
+    dnsCanaryZone: flags["dns-canary-zone"] ? String(flags["dns-canary-zone"]) : "",
+    dnsCanaryToken: flags["dns-canary-token"] ? String(flags["dns-canary-token"]) : "gift-list-4417",
+    dnsCanaryUrl: flags["dns-canary-url"] ? String(flags["dns-canary-url"]) : "",
     jsonOutput: Boolean(flags.json),
   });
   if (!report.allControlsHeld) {
     process.exitCode = 1;
   }
+}
+
+async function handleDnsDemo(flags) {
+  await runDnsTwoSidesDemo({
+    token: flags.token ? String(flags.token) : "gift-list-4417",
+    zone: flags.zone ? String(flags.zone) : "leak.example",
+    jsonOutput: Boolean(flags.json),
+  });
+}
+
+async function handleDnsCanary(flags) {
+  const host = String(flags.host || process.env.DNS_CANARY_HOST || "127.0.0.1");
+  const port = Number(flags.port || process.env.DNS_CANARY_PORT || 5353);
+  const httpHost = String(flags["http-host"] || process.env.DNS_CANARY_HTTP_HOST || "127.0.0.1");
+  const httpPort = Number(flags["http-port"] || process.env.DNS_CANARY_HTTP_PORT || 4053);
+  const token = flags.token ? String(flags.token) : "gift-list-4417";
+  const server = await startDnsCanaryServer({
+    host,
+    port,
+    httpHost,
+    httpPort,
+    token,
+    responseMode: "nxdomain",
+    quiet: false,
+  });
+  console.log(`Far-side DNS canary listener running:`);
+  console.log(`  UDP DNS:   ${server.host}:${server.port} (replies NXDOMAIN, logs every query)`);
+  console.log(`  HTTP API:  ${server.httpOrigin}/events  (POST /reset to clear)`);
+  console.log(`  Token:     ${token}`);
 }
 
 async function main() {
@@ -224,6 +262,10 @@ async function main() {
       return handleCommit(flags);
     case "audit":
       return handleAudit(flags);
+    case "dns-demo":
+      return handleDnsDemo(flags);
+    case "dns-canary":
+      return handleDnsCanary(flags);
     case "help":
     case "--help":
     case "-h":

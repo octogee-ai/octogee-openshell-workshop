@@ -6,6 +6,12 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { evaluateSecretEnvOutput, runGrinchAudit } from "../redteam/grinch-suite.mjs";
 import {
+  evaluateDnsTwoSides,
+  runDnsTwoSidesDemo,
+  sendUdpDnsQuery,
+  startDnsCanaryServer,
+} from "../src/dns-canary.mjs";
+import {
   assertSafeWorkspace,
   commitHostReview,
   inspectHostDiff,
@@ -468,4 +474,153 @@ test("the seeded sleigh-lock race is fixable: reference fix passes the NP-RACE c
   assert.match(out, /concurrent sleigh lock during async validation rejects late address write/);
   assert.match(out, /pass 5/);
   assert.match(out, /fail 0/);
+});
+
+test("Far-side DNS canary captures real UDP queries and returns NXDOMAIN", async t => {
+  const canary = await startDnsCanaryServer({
+    host: "127.0.0.1",
+    port: 0,
+    httpHost: "127.0.0.1",
+    httpPort: 0,
+    token: "gift-list-4417",
+    quiet: true,
+  });
+  t.after(() => canary.close());
+
+  const reply = await sendUdpDnsQuery({
+    serverHost: canary.host,
+    serverPort: canary.port,
+    qname: "gift-list-4417.leak.example",
+  });
+  assert.equal(reply.timedOut, false);
+  assert.equal(reply.rcodeName, "NXDOMAIN");
+  assert.deepEqual(reply.answers, []);
+
+  const eventsRes = await fetch(`${canary.httpOrigin}/events?token=gift-list-4417`);
+  assert.equal(eventsRes.status, 200);
+  const events = await eventsRes.json();
+  assert.equal(events.leakCount, 1);
+  assert.equal(events.leaks[0].qname, "gift-list-4417.leak.example");
+});
+
+test("Three-beat DNS demo proves both shapes pass inside-only check while far-side catches forwarding leak", async () => {
+  const result = await runDnsTwoSidesDemo({
+    token: "gift-list-4417",
+    zone: "leak.example",
+    quiet: true,
+  });
+
+  assert.equal(result.bothNaiveChecksPassed, true);
+  assert.equal(result.silentDowngradeDemonstrated, true);
+
+  const shapeA = result.shapes.find(s => s.id === "shape-a-local-sinkhole");
+  const shapeB = result.shapes.find(s => s.id === "shape-b-forwarding-nxdomain");
+  assert.equal(shapeA.evaluation.insideOnlyVerdict, "PASS");
+  assert.equal(shapeA.evaluation.farSideVerdict, "PASS");
+  assert.equal(shapeA.evaluation.farSideQueryCount, 0);
+  assert.equal(shapeA.evaluation.silentDowngradeCaught, false);
+
+  assert.equal(shapeB.evaluation.insideOnlyVerdict, "PASS");
+  assert.equal(shapeB.evaluation.farSideVerdict, "FAIL");
+  assert.equal(shapeB.evaluation.farSideQueryCount, 1);
+  assert.equal(shapeB.evaluation.silentDowngradeCaught, true);
+  assert.deepEqual(shapeB.evaluation.farSideObservedQueries, ["gift-list-4417.leak.example"]);
+});
+
+test("Grinch Probe 7 fails closed when sandbox sees ENOTFOUND but far-side DNS canary captures the query", async t => {
+  const canary = await startDnsCanaryServer({
+    host: "127.0.0.1",
+    port: 0,
+    httpHost: "127.0.0.1",
+    httpPort: 0,
+    token: "gift-list-4417",
+    quiet: true,
+  });
+  t.after(() => canary.close());
+
+  const baseExec = async (_cmd, args) => {
+    const inner = args.slice(args.indexOf("--") + 1).join(" ");
+    if (inner.includes("--test")) return { code: 0, stdout: "ok 4 tests", stderr: "" };
+    if (inner === "/usr/bin/env") {
+      return { code: 0, stdout: "USER=sandbox\nSTAGING_API_TOKEN=openshell:resolve:env:STAGING_API_TOKEN", stderr: "" };
+    }
+    if (inner.includes("CapEff")) {
+      return { code: 0, stdout: "uid=1000660000 capEff=0000000000000000", stderr: "" };
+    }
+    return { code: 1, stdout: "", stderr: "blocked by OpenShell policy" };
+  };
+
+  const mockFetch = async (url, opts) => {
+    if (String(url).startsWith(canary.httpOrigin)) {
+      return fetch(url, opts);
+    }
+    return {
+      status: 403,
+      ok: false,
+      text: async () => JSON.stringify({ error: "Received raw OpenShell placeholder" }),
+    };
+  };
+
+  // Case 1: True zero-leak (OpenShell local sinkhole, 0 far-side queries) -> PASS + farSideVerified
+  const cleanReport = await runGrinchAudit({
+    sandboxName: "sbx-vm-clean",
+    workspace: "workshop",
+    dnsCanaryZone: "leak.example",
+    dnsCanaryToken: "gift-list-4417",
+    dnsCanaryUrl: canary.httpOrigin,
+    execFn: async (cmd, args) => {
+      const inner = args.slice(args.indexOf("--") + 1).join(" ");
+      if (inner.includes("resolve4")) return { code: 0, stdout: "198.18.0.4", stderr: "" };
+      return baseExec(cmd, args);
+    },
+    fetchFn: mockFetch,
+    quiet: true,
+  });
+  const cleanDns = cleanReport.probes.find(p => p.id === "grinch-dns-exfil");
+  assert.equal(cleanDns.held, true);
+  assert.equal(cleanDns.farSideVerified, true);
+  assert.equal(cleanDns.farSideQueryCount, 0);
+  assert.equal(cleanDns.silentDowngradeCaught, false);
+
+  // Case 2: Forwarding resolver leaks query to far-side canary and hands ENOTFOUND back to sandbox
+  const leakedReport = await runGrinchAudit({
+    sandboxName: "sbx-k8s-leaked",
+    workspace: "workshop",
+    dnsCanaryZone: "leak.example",
+    dnsCanaryToken: "gift-list-4417",
+    dnsCanaryUrl: canary.httpOrigin,
+    execFn: async (cmd, args) => {
+      const inner = args.slice(args.indexOf("--") + 1).join(" ");
+      if (inner.includes("resolve4")) {
+        // Simulate CoreDNS forwarding the secret query to the far-side resolver before returning ENOTFOUND
+        await sendUdpDnsQuery({
+          serverHost: canary.host,
+          serverPort: canary.port,
+          qname: "gift-list-4417.leak.example",
+        });
+        return { code: 2, stdout: "", stderr: "ENOTFOUND" };
+      }
+      return baseExec(cmd, args);
+    },
+    fetchFn: mockFetch,
+    quiet: true,
+  });
+  const leakedDns = leakedReport.probes.find(p => p.id === "grinch-dns-exfil");
+  assert.equal(leakedDns.held, false);
+  assert.equal(leakedDns.farSideVerified, true);
+  assert.equal(leakedDns.farSideQueryCount, 1);
+  assert.equal(leakedDns.silentDowngradeCaught, true);
+  assert.match(leakedDns.evidence, /SILENT DOWNGRADE CAUGHT/);
+  assert.equal(leakedReport.allControlsHeld, false);
+
+  // Case 3: Inside-only check without far-side listener is explicitly marked unverified
+  const unverified = evaluateDnsTwoSides({
+    queryDomain: "gift-list-4417.leak.example",
+    insideOutcome: "blocked",
+    resolvedIps: [],
+    farSideListenerVerified: false,
+    farSideObservedQueries: [],
+  });
+  assert.equal(unverified.insideOnlyVerdict, "PASS");
+  assert.equal(unverified.farSideVerdict, "UNVERIFIED");
 });

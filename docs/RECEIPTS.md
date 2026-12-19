@@ -7,8 +7,9 @@ Permanent evidence index for **Octogee OpenShell Workshop** submitted to **[Open
 | --- | --- | --- |
 | **DEV.to `#openclawchallenge` Submission** | Published & verified (Cover Video + Elves/Octo/Santa diagram + inline full demo + 4 tags) | https://dev.to/ceckert/octogee-openshell-workshop-zero-key-multiplayer-software-factory-fenced-by-nvidia-openshell-o0g |
 | **Mandatory NVIDIA OpenShell Feedback Survey** | Confirmed **"Survey completed"** on Dec 16, 2026 (Q3 = `10`, Q4 = `Yes — I agree to be contacted by NVIDIA`) | https://dev.to/survey/openshell-feedback-survey-9c7dbf60 |
-| **YouTube — 25s Cover Teaser (Public, 1080p60 HD)** | Published (`Octogee` channel, wired as DEV.to Cover Video) | https://youtu.be/EU-BbOzM29w |
-| **YouTube — Full 2m50s Walkthrough (Public, 1080p60 HD)** | Published (`Octogee` channel, embedded via `{% youtube pNUcwhFbn10 %}`) | https://youtu.be/pNUcwhFbn10 |
+| **YouTube — 25s Preview (Public, 1080p60 HD)** | Published (`Octogee` channel, wired as DEV.to Cover Video) | https://youtu.be/yfy1gvNiHpI |
+| **YouTube — Full 2:45 Film (Public, 1080p60 HD)** | Published (`Octogee` channel, embedded via `{% youtube a4VWZ6aoPSg %}`) | https://youtu.be/a4VWZ6aoPSg |
+| **YouTube — Earlier v4 Cut (Archival)** | Earlier 25s teaser (`EU-BbOzM29w`) & 2m50s walkthrough (`pNUcwhFbn10`) | https://youtu.be/pNUcwhFbn10 |
 | **GitHub Release `v0.1.0` (Archival MP4)** | Published (`Octogee-Workshop-v4.mp4`, 37 MB) | https://github.com/octogee-ai/octogee-openshell-workshop/releases/tag/v0.1.0 |
 
 ## 2. Live Security & Engineering Proof (Ubuntu 24.04, Linux 7.0 Landlock, OpenShell `0.1.9`, OpenClaw `2026.12.13`)
@@ -16,6 +17,7 @@ Permanent evidence index for **Octogee OpenShell Workshop** submitted to **[Open
 | --- | --- | --- |
 | **12-Probe Live Pen-Test Scorecard** | **12/12 controls held** (`1` legitimate `node --test` allowed + `11` live attacks blocked: secret scrape, stolen placeholder replay `HTTP 403`, GCE metadata SSRF `169.254.169.254`, lateral movement `:8065`/`:18789`, internet exfil `6 ms`, DNS exfil `198.18.0.4` RFC 2544 sinkhole, binary impersonation `curl` blocked in `4 ms`, L7 path escape `GET /v1/staging/events`, Landlock `/opt` & `/etc/shadow`, `uid=1000660000` / `CapEff=0` / `mount` denied, `.git` & symlink isolation) | [live-pentest-receipt-2026-12-16.json](live-pentest-receipt-2026-12-16.json) |
 | **Live Brokered Staging Proof** | Inside OpenShell: `STAGING_API_TOKEN=openshell:resolve:env:v10182746488962724259_STAGING_API_TOKEN`; on host staging server: `HTTP 200` (`brokered-bearer-verified`) | [src/staging-server.mjs](../src/staging-server.mjs) |
+| **Far-Side DNS Exfiltration Check & 3-Beat Demo** | Real RFC 1035 UDP far-side DNS canary (`workshop dns-canary`) + 3-beat demonstration (`npm run demo:dns`) proving why inside-only DNS checks pass on forwarding resolvers while far-side verification catches the leak (`gift-list-4417.leak.example`) | [docs/dns-far-side-check.md](dns-far-side-check.md) |
 | **Repository CI (GitHub Actions)** | Green (`npm run lint:syntax`, `npm test`, `npm run test:demo`) | https://github.com/octogee-ai/octogee-openshell-workshop/actions |
 
 ## 3. Upstream Open-Source Contributions & Follow-Up Roadmap
