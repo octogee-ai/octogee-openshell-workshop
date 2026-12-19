@@ -1,0 +1,231 @@
+1
+00:00:00,250 --> 00:00:02,950
+48 hours before Christmas Eve,
+
+2
+00:00:02,950 --> 00:00:06,180
+North Pole Logistics has a problem.
+
+3
+00:00:06,180 --> 00:00:09,480
+412,000 address corrections are waiting.
+
+4
+00:00:09,650 --> 00:00:12,530
+Meet Octo, the team’s OpenClaw agent,
+
+5
+00:00:12,530 --> 00:00:14,230
+powered by Requesty.
+
+6
+00:00:15,700 --> 00:00:17,450
+Five tests pass.
+
+7
+00:00:19,670 --> 00:00:21,970
+A customer edits an address.
+
+8
+00:00:21,970 --> 00:00:24,250
+While the post office checks it,
+
+9
+00:00:24,250 --> 00:00:26,050
+Dispatch locks the order.
+
+10
+00:00:26,050 --> 00:00:28,270
+The edit still goes through.
+
+11
+00:00:28,270 --> 00:00:30,830
+Holly and Pip want a fix.
+
+12
+00:00:30,830 --> 00:00:32,530
+Bram has one question.
+
+13
+00:00:32,530 --> 00:00:35,840
+Can an agent run tests without getting our keys?
+
+14
+00:00:36,230 --> 00:00:40,310
+We built Octo a workshop inside NVIDIA OpenShell.
+
+15
+00:00:40,310 --> 00:00:42,130
+The work happens in there.
+
+16
+00:00:42,130 --> 00:00:44,020
+The keys stay outside.
+
+17
+00:00:44,500 --> 00:00:46,300
+Holly runs product.
+
+18
+00:00:46,300 --> 00:00:49,750
+Customers keep fixing their address a second too late,
+
+19
+00:00:49,750 --> 00:00:51,960
+and the sleigh leaves with the wrong one.
+
+20
+00:00:51,960 --> 00:00:55,060
+She asks OpenClaw, “Is this real?”
+
+21
+00:00:55,060 --> 00:00:56,500
+It doesn’t guess.
+
+22
+00:00:56,500 --> 00:00:58,980
+It runs the tests and finds out.
+
+23
+00:00:58,980 --> 00:01:02,320
+And everything it runs stays inside the fence.
+
+24
+00:01:02,320 --> 00:01:05,500
+The fence is NVIDIA OpenShell.
+
+25
+00:01:05,500 --> 00:01:08,680
+Then Pip and Bram join the same conversation,
+
+26
+00:01:08,680 --> 00:01:10,600
+each from their own screen.
+
+27
+00:01:10,600 --> 00:01:13,620
+Pip wants the family to keep what they typed.
+
+28
+00:01:13,620 --> 00:01:16,940
+Bram just says, “Please fix it, Octo.”
+
+29
+00:01:16,940 --> 00:01:19,120
+How does Octo know what to do?
+
+30
+00:01:19,120 --> 00:01:22,600
+The team wrote it down in their project Playbook.
+
+31
+00:01:22,600 --> 00:01:25,960
+First, write a test that catches the mistake.
+
+32
+00:01:25,960 --> 00:01:28,820
+Then fix it, and check again.
+
+33
+00:01:28,820 --> 00:01:30,820
+All five tests pass.
+
+34
+00:01:30,820 --> 00:01:33,520
+And this time, the address stays put.
+
+35
+00:01:33,520 --> 00:01:37,100
+Now it’s Santa’s call.
+
+36
+00:01:38,180 --> 00:01:41,540
+Santa gets a release request right inside OpenClaw.
+
+37
+00:01:41,540 --> 00:01:44,320
+No code to read. Just a decision.
+
+38
+00:01:44,320 --> 00:01:47,040
+Can we release the fix for the next sleigh?
+
+39
+00:01:47,040 --> 00:01:48,800
+Santa says yes.
+
+40
+00:01:48,800 --> 00:01:52,590
+Only then does the workshop save the change on the host.
+
+41
+00:01:53,920 --> 00:01:57,900
+Imagine someone slips a second message into a bug report.
+
+42
+00:01:57,900 --> 00:01:59,900
+It looks like a note for the team.
+
+43
+00:01:59,900 --> 00:02:02,900
+But it’s trying to give Octo orders.
+
+44
+00:02:02,900 --> 00:02:04,950
+That’s a prompt injection.
+
+45
+00:02:05,150 --> 00:02:07,970
+So what happens if Octo gets fooled?
+
+46
+00:02:07,970 --> 00:02:12,030
+In an earlier workshop, the team checked the fence itself.
+
+47
+00:02:12,030 --> 00:02:13,990
+One job was allowed.
+
+48
+00:02:13,990 --> 00:02:17,200
+Eleven attempts to step outside it were blocked.
+
+49
+00:02:21,250 --> 00:02:22,850
+Look at staging.
+
+50
+00:02:22,850 --> 00:02:24,710
+Octo’s allowed to check the order.
+
+51
+00:02:24,710 --> 00:02:26,890
+But reading the private log?
+
+52
+00:02:26,890 --> 00:02:28,400
+OpenShell says no.
+
+53
+00:02:30,150 --> 00:02:34,000
+Octo could check the fix without holding the real key.
+
+54
+00:02:35,200 --> 00:02:37,100
+OpenClaw did the work.
+
+55
+00:02:37,100 --> 00:02:38,900
+OpenShell held the fence.
+
+56
+00:02:38,900 --> 00:02:40,700
+A person made the call.
+
+57
+00:02:40,700 --> 00:02:42,520
+It’s all open source.
+
+58
+00:02:42,520 --> 00:02:43,630
+Come try it.
