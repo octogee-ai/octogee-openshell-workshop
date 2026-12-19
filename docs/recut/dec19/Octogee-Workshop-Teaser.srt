@@ -1,0 +1,35 @@
+1
+00:00:00,270 --> 00:00:01,950
+Bram has one question.
+
+2
+00:00:01,950 --> 00:00:05,400
+Can an agent run tests without getting our keys?
+
+3
+00:00:05,700 --> 00:00:10,050
+We built Octo a workshop inside NVIDIA OpenShell.
+
+4
+00:00:10,650 --> 00:00:12,330
+Look at staging.
+
+5
+00:00:12,330 --> 00:00:14,600
+Octo’s allowed to check the order.
+
+6
+00:00:15,000 --> 00:00:18,300
+The key stayed on the other side of the fence.
+
+7
+00:00:19,000 --> 00:00:20,900
+Five tests pass.
+
+8
+00:00:20,900 --> 00:00:23,100
+Santa approves the release.
+
+9
+00:00:23,650 --> 00:00:27,230
+Welcome to the Octogee OpenShell Workshop.
