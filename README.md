@@ -2,16 +2,16 @@
 
 [![CI](https://github.com/octogee-ai/octogee-openshell-workshop/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/octogee-ai/octogee-openshell-workshop/actions/workflows/ci.yml)
 [![MIT License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Upstream PR Merged](https://img.shields.io/badge/octogee--cloud-PR%20%231443%20merged-10b981)](https://github.com/octogee-ai/octogee-cloud/pull/1443)
+[![Upstream PRs Merged](https://img.shields.io/badge/octogee--cloud-11%20PRs%20merged-10b981)](docs/RECEIPTS.md)
 [![DEV.to Submission](https://img.shields.io/badge/DEV.to-OpenClaw%20Challenge%20Round%202-0a0a0a)](https://dev.to/ceckert/octogee-openshell-workshop-zero-key-multiplayer-software-factory-fenced-by-nvidia-openshell-o0g)
 
 **Zero-Key Multiplayer Software Factory — powered by OpenClaw + Requesty and fenced by NVIDIA OpenShell.**
 
 [![Watch the 2:45 Demo Film on YouTube](docs/assets/architecture-elves-octo-santa.png)](https://youtu.be/a4VWZ6aoPSg)
 
-> **[▶ Watch 25s Preview](https://youtu.be/yfy1gvNiHpI)** · **[▶ Full 2:45 Film (YouTube)](https://youtu.be/a4VWZ6aoPSg)** · **[DEV.to Submission](https://dev.to/ceckert/octogee-openshell-workshop-zero-key-multiplayer-software-factory-fenced-by-nvidia-openshell-o0g)** · **[Verified Receipts Index](docs/RECEIPTS.md)** · **[Live 12/12 Pen-Test Receipt](docs/live-pentest-receipt-2026-12-16.json)**
+> **[▶ Watch 25s Preview](https://youtu.be/yfy1gvNiHpI)** · **[▶ Full 2:45 Film (YouTube)](https://youtu.be/a4VWZ6aoPSg)** · **[DEV.to Submission](https://dev.to/ceckert/octogee-openshell-workshop-zero-key-multiplayer-software-factory-fenced-by-nvidia-openshell-o0g)** · **[Verified Receipts Index](docs/RECEIPTS.md)** · **[Live 12/12 Pen-Test Receipt](docs/live-pentest-receipt-2026-12-16.json)** · **[Live GCP VM + GKE DNS Receipt](docs/live-two-shape-dns-receipt-2026-12-19.json)**
 
-Built for **[OpenClaw Challenge: Round 2](https://dev.to/challenges/openclaw-2026-12-16)** (🧝 *Workshop Wonders* + 🛡️ *North Pole Security: Best Implementation of NVIDIA OpenShell*), with reusable OpenShell + Mattermost connector support contributed directly upstream and merged into `main` in **[octogee-ai/octogee-cloud#1443](https://github.com/octogee-ai/octogee-cloud/pull/1443)** (MIT, all CI checks green).
+Built for **[OpenClaw Challenge: Round 2](https://dev.to/challenges/openclaw-2026-12-16)** (🧝 *Workshop Wonders* + 🛡️ *North Pole Security: Best Implementation of NVIDIA OpenShell*), with **11 reusable NVIDIA OpenShell PRs** contributed upstream and merged into `main` in **[octogee-ai/octogee-cloud](docs/RECEIPTS.md)** (`#1443`–`#1543`, MIT, all CI checks green), plus a **live GCP VM + GKE Autopilot far-side DNS exfiltration proof** ([docs/dns-far-side-check.md](docs/dns-far-side-check.md) · `npm run demo:dns`).
 
 ---
 
@@ -104,16 +104,16 @@ The copyable requests for each teammate are on the Workshop Console's left pane.
 | `src/` | Workshop CLI (`cli.mjs`), OpenShell/OpenClaw config generator (`policy.mjs`), host-side Git boundary (`host-git.mjs`), Mock Staging API (`staging-server.mjs`), far-side UDP DNS canary & 3-beat demo (`dns-canary.mjs`), demo team sign-in for the OpenClaw multiplayer dashboard (`team-proxy.mjs`), environment reset (`demo-runner.mjs`), and the evidence-only Workshop Security Console (`workshop-ui.mjs`) |
 | `redteam/grinch-suite.mjs` | Live **12-probe Pen-Test Suite** (terminal scorecard + JSON receipt, with optional `--dns-canary-url` far-side exfiltration proof) |
 | `docker-compose.mattermost.yml` | Optional self-hosted Mattermost channel for `--mode=mattermost` (not used by the default dashboard flow) |
-| `scripts/` | `setup-linux-vm.sh`, `bootstrap-mattermost.sh`, and `run-demo-stack.sh` |
-| `docs/` | **[onboarding.md](docs/onboarding.md)**, **[dns-far-side-check.md](docs/dns-far-side-check.md)**, **[RECEIPTS.md](docs/RECEIPTS.md)**, **[live-pentest-receipt-2026-12-16.json](docs/live-pentest-receipt-2026-12-16.json)** (real 12/12 Linux proof), **[astra-storyboard.md](docs/astra-storyboard.md)**, **[dev-to-submission.md](docs/dev-to-submission.md)** |
-| `tests/workshop.test.mjs` | Automated unit tests for policy YAML, staging broker, host Git isolation, 12-probe evaluator, and Console UI auth |
+| `scripts/` | `setup-linux-vm.sh`, `bootstrap-mattermost.sh`, `run-demo-stack.sh`, and `run-live-two-shape-dns-e2e.sh` (live GCP VM + GKE far-side DNS proof) |
+| `docs/` | **[onboarding.md](docs/onboarding.md)**, **[dns-far-side-check.md](docs/dns-far-side-check.md)**, **[the-check-that-passed-twice.md](docs/the-check-that-passed-twice.md)**, **[RECEIPTS.md](docs/RECEIPTS.md)**, **[live-pentest-receipt-2026-12-16.json](docs/live-pentest-receipt-2026-12-16.json)** (real 12/12 Linux proof), **[live-two-shape-dns-receipt-2026-12-19.json](docs/live-two-shape-dns-receipt-2026-12-19.json)** (real GCP VM + GKE DNS proof) |
+| `tests/workshop.test.mjs` | Automated unit tests for policy YAML, staging broker, host Git isolation, 12-probe evaluator, far-side DNS canary, and Console UI auth |
 
 ---
 
 ## Pre-Existing Open-Source Credit & Upstream Contribution
 
 Created from scratch during the **OpenClaw Challenge: Round 2** entry period (starting December 16, 2026). Builds on and contributes back to:
-* **[Octogee Cloud](https://github.com/octogee-ai/octogee-cloud)** (MIT) — Architecture foundation for the host-side Git boundary (`github.git/`), connector model, and orders software-factory scenario. Reusable NVIDIA OpenShell + Mattermost connector support upstreamed in **[octogee-ai/octogee-cloud#1443](https://github.com/octogee-ai/octogee-cloud/pull/1443)**.
+* **[Octogee Cloud](https://github.com/octogee-ai/octogee-cloud)** (MIT) — Architecture foundation for the host-side Git boundary (`github.git/`), connector model, and orders software-factory scenario. Eleven reusable NVIDIA OpenShell PRs upstreamed and merged into `main` (`#1443`, `#1458`, `#1459`, `#1462`, `#1463`, `#1464`, `#1465`, `#1467`, `#1468`, `#1469`, `#1543` — indexed in **[docs/RECEIPTS.md](docs/RECEIPTS.md)**).
 * **[OpenClaw](https://github.com/openclaw/openclaw)** — Agent gateway runtime, bundled **Requesty** provider (`REQUESTY_API_KEY`), `@openclaw/openshell-sandbox`, and `@openclaw/mattermost`.
 * **[NVIDIA OpenShell](https://github.com/ai-openshell/openshell)** — Kernel-level sandbox, Landlock/L7 policy supervisor, local DNS sinkhole, and credential provider broker.
 
